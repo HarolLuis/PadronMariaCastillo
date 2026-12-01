@@ -22,8 +22,15 @@ if ($action === 'login') {
     $users = $stmt->fetchAll();
     $targetUser = null;
 
+    $usernameDigits = preg_replace('/[^0-9]/', '', $usernameInput);
     foreach ($users as $u) {
         if (strtolower($u['username']) === $usernameInput) {
+            $targetUser = $u;
+            break;
+        }
+        $uCedula = strtolower(trim($u['cedula'] ?? ''));
+        $uCedulaDigits = preg_replace('/[^0-9]/', '', $uCedula);
+        if (!empty($uCedula) && ($uCedula === $usernameInput || (!empty($usernameDigits) && $uCedulaDigits === $usernameDigits))) {
             $targetUser = $u;
             break;
         }
@@ -115,6 +122,70 @@ if ($action === 'login') {
             'primerLogin' => (bool)$targetUser['primer_login'],
             'ultimoAcceso' => $ahora,
             'esAdmin' => $esAdmin
+        ]
+    ]);
+}
+
+if ($action === 'update_profile') {
+    $userId = trim($input['userId'] ?? '');
+    $nombre = trim($input['nombre'] ?? '');
+    $cedula = trim($input['cedula'] ?? '');
+    $telefono = trim($input['telefono'] ?? '');
+    $zona = trim($input['zona'] ?? '');
+    $newPass = trim($input['password'] ?? '');
+    $coordId = trim($input['coordId'] ?? '');
+
+    if (empty($userId) || empty($nombre) || empty($cedula)) {
+        jsonResponse(['success' => false, 'error' => 'Nombre y cédula son obligatorios.'], 400);
+    }
+
+    $stmtGetU = $db->prepare("SELECT rol, aliases FROM usuarios WHERE id = ?");
+    $stmtGetU->execute([$userId]);
+    $rowU = $stmtGetU->fetch();
+    $existingAliases = $rowU ? (json_decode($rowU['aliases'] ?? '[]', true) ?: []) : [];
+    $cedulaDigits = preg_replace('/[^0-9]/', '', $cedula);
+    $newAliases = array_values(array_unique(array_filter(array_merge(
+        $existingAliases,
+        [strtolower($nombre), strtolower($cedula), $cedulaDigits]
+    ))));
+    $aliasesJson = json_encode($newAliases, JSON_UNESCAPED_UNICODE);
+
+    if (!empty($newPass)) {
+        if (strlen($newPass) < 4) {
+            jsonResponse(['success' => false, 'error' => 'La contraseña debe tener al menos 4 caracteres.'], 400);
+        }
+        $stmtU = $db->prepare("UPDATE usuarios SET username = ?, nombre_completo = ?, cedula = ?, aliases = ?, password = ?, primer_login = 0 WHERE id = ?");
+        $stmtU->execute([$nombre, $nombre, $cedula, $aliasesJson, $newPass, $userId]);
+    } else {
+        $stmtU = $db->prepare("UPDATE usuarios SET username = ?, nombre_completo = ?, cedula = ?, aliases = ? WHERE id = ?");
+        $stmtU->execute([$nombre, $nombre, $cedula, $aliasesJson, $userId]);
+    }
+
+    $targetCoord = $coordId;
+    if (empty($targetCoord) && $rowU && !empty($rowU['rol']) && strpos($rowU['rol'], 'coord_') === 0) {
+        $targetCoord = $rowU['rol'];
+    }
+
+    if (!empty($targetCoord)) {
+        if (!empty($zona)) {
+            $stmtC = $db->prepare("UPDATE coordinadores SET nombre = ?, cedula = ?, telefono = ?, zona = ? WHERE id = ?");
+            $stmtC->execute([$nombre, $cedula, $telefono, $zona, $targetCoord]);
+        } else {
+            $stmtC = $db->prepare("UPDATE coordinadores SET nombre = ?, cedula = ?, telefono = ? WHERE id = ?");
+            $stmtC->execute([$nombre, $cedula, $telefono, $targetCoord]);
+        }
+    }
+
+    registrarBitacora($db, $nombre, 'Perfil', "Actualizó su perfil de usuario personal");
+
+    jsonResponse([
+        'success' => true,
+        'message' => 'Perfil de usuario actualizado correctamente.',
+        'data' => [
+            'nombre' => $nombre,
+            'cedula' => $cedula,
+            'telefono' => $telefono,
+            'zona' => $zona
         ]
     ]);
 }

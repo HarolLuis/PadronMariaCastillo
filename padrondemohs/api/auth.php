@@ -22,8 +22,15 @@ if ($action === 'login') {
     $users = $stmt->fetchAll();
     $targetUser = null;
 
+    $usernameDigits = preg_replace('/[^0-9]/', '', $usernameInput);
     foreach ($users as $u) {
         if (strtolower($u['username']) === $usernameInput) {
+            $targetUser = $u;
+            break;
+        }
+        $uCedula = strtolower(trim($u['cedula'] ?? ''));
+        $uCedulaDigits = preg_replace('/[^0-9]/', '', $uCedula);
+        if (!empty($uCedula) && ($uCedula === $usernameInput || (!empty($usernameDigits) && $uCedulaDigits === $usernameDigits))) {
             $targetUser = $u;
             break;
         }
@@ -111,15 +118,26 @@ if ($action === 'update_profile') {
         jsonResponse(['success' => false, 'error' => 'Nombre y cédula son obligatorios.'], 400);
     }
 
+    $stmtGetU = $db->prepare("SELECT rol, aliases FROM usuarios WHERE id = ?");
+    $stmtGetU->execute([$userId]);
+    $rowU = $stmtGetU->fetch();
+    $existingAliases = $rowU ? (json_decode($rowU['aliases'] ?? '[]', true) ?: []) : [];
+    $cedulaDigits = preg_replace('/[^0-9]/', '', $cedula);
+    $newAliases = array_values(array_unique(array_filter(array_merge(
+        $existingAliases,
+        [strtolower($nombre), strtolower($cedula), $cedulaDigits]
+    ))));
+    $aliasesJson = json_encode($newAliases, JSON_UNESCAPED_UNICODE);
+
     if (!empty($newPass)) {
         if (strlen($newPass) < 4) {
             jsonResponse(['success' => false, 'error' => 'La contraseña debe tener al menos 4 caracteres.'], 400);
         }
-        $stmtU = $db->prepare("UPDATE usuarios SET username = ?, nombre_completo = ?, cedula = ?, password = ?, primer_login = 0 WHERE id = ?");
-        $stmtU->execute([$nombre, $nombre, $cedula, $newPass, $userId]);
+        $stmtU = $db->prepare("UPDATE usuarios SET username = ?, nombre_completo = ?, cedula = ?, aliases = ?, password = ?, primer_login = 0 WHERE id = ?");
+        $stmtU->execute([$nombre, $nombre, $cedula, $aliasesJson, $newPass, $userId]);
     } else {
-        $stmtU = $db->prepare("UPDATE usuarios SET username = ?, nombre_completo = ?, cedula = ? WHERE id = ?");
-        $stmtU->execute([$nombre, $nombre, $cedula, $userId]);
+        $stmtU = $db->prepare("UPDATE usuarios SET username = ?, nombre_completo = ?, cedula = ?, aliases = ? WHERE id = ?");
+        $stmtU->execute([$nombre, $nombre, $cedula, $aliasesJson, $userId]);
     }
 
     $targetCoord = $coordId;

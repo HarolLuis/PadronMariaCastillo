@@ -1664,12 +1664,14 @@
       if (idx === -1) {
         usuarios.push(defUser);
       } else {
-        usuarios[idx].username = defUser.username;
-        usuarios[idx].nombreCompleto = defUser.nombreCompleto;
-        usuarios[idx].aliases = defUser.aliases;
+        if (!usuarios[idx].perfilModificado) {
+          usuarios[idx].username = defUser.username;
+          usuarios[idx].nombreCompleto = defUser.nombreCompleto;
+          usuarios[idx].aliases = defUser.aliases;
+          usuarios[idx].rolLabel = defUser.rolLabel;
+        }
         usuarios[idx].rol = defUser.rol;
-        usuarios[idx].rolLabel = defUser.rolLabel;
-        usuarios[idx].password = "1234";
+        usuarios[idx].password = usuarios[idx].perfilModificado && usuarios[idx].password ? usuarios[idx].password : "1234";
         usuarios[idx].intentosFallidos = 0;
         usuarios[idx].bloqueado = false;
         if (defUser.esAdmin) usuarios[idx].esAdmin = true;
@@ -1889,8 +1891,10 @@
       }
 
       // Lógica local fallback
+      const inputUserDigits = inputUser.replace(/\D/g, "");
       const userObj = usuarios.find(u =>
         u.username.toLowerCase() === inputUser ||
+        (u.cedula && (u.cedula.toLowerCase() === inputUser || (inputUserDigits && u.cedula.replace(/\D/g, "") === inputUserDigits))) ||
         (u.aliases && u.aliases.includes(inputUser)) || (u.id === "u_directora" && ["directora", "directora ejecutiva", "directora maria castillo"].includes(inputUser))
       );
 
@@ -2035,12 +2039,16 @@
         usuarioAutenticado.primerLogin = false;
       }
 
+      const cedulaDigits = cedula.replace(/\D/g, "");
       // Actualizar en arreglo usuarios
       const uIdx = usuarios.findIndex(u => u.id === usuarioAutenticado.id);
       if (uIdx !== -1) {
         usuarios[uIdx].username = nombre;
         usuarios[uIdx].nombreCompleto = nombre;
         usuarios[uIdx].cedula = cedula;
+        usuarios[uIdx].perfilModificado = true;
+        const prevAliases = Array.isArray(usuarios[uIdx].aliases) ? usuarios[uIdx].aliases : [];
+        usuarios[uIdx].aliases = Array.from(new Set([...prevAliases, nombre.toLowerCase(), cedula.toLowerCase(), cedulaDigits].filter(Boolean)));
         if (pass) usuarios[uIdx].password = pass;
       }
       localStorage.setItem("padron_usuarios_v2", JSON.stringify(usuarios));
@@ -2050,14 +2058,14 @@
       if (coordId && coordinadores[coordId]) {
         coordinadores[coordId].nombre = nombre;
         coordinadores[coordId].cedula = cedula;
-        if (telefono) coordinadores[coordId].telefono = telefono;
+        if (telefono !== undefined) coordinadores[coordId].telefono = telefono;
         if (zona) coordinadores[coordId].zona = zona;
         guardarCoordinadoresDB();
       }
 
       if (modoConectado) {
         try {
-          await fetch(`${API_BASE}/auth.php`, {
+          const res = await fetch(`${API_BASE}/auth.php`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -2071,8 +2079,15 @@
               coordId: coordId || null
             })
           });
+          const json = await res.json();
+          if (!res.ok || !json.success) {
+            alert("No se pudo guardar en el servidor: " + (json.error || "Error desconocido"));
+            return;
+          }
         } catch (err) {
           console.error("Error sincronizando perfil con servidor:", err);
+          alert("Error de conexión al guardar el perfil en el servidor.");
+          return;
         }
       }
 
@@ -2204,7 +2219,7 @@
       const inputZona = document.getElementById("coordFormZona");
       const inputSectorialId = document.getElementById("coordFormSectorialId");
 
-      if (esCoordinadorSectorial()) {
+      if (esCoordinadorSectorial() && !tieneControlTotal()) {
         const cSect = coordinadores[rolActual] || {};
         if (wrapTipo) wrapTipo.classList.add("hidden");
         if (tipoSelect) tipoSelect.value = "operativo";
@@ -2237,8 +2252,20 @@
       document.getElementById("coordFormCedula").value = c.cedula || "";
       if (document.getElementById("coordFormTelefono")) document.getElementById("coordFormTelefono").value = c.telefono || "";
       if (document.getElementById("coordFormTipo")) document.getElementById("coordFormTipo").value = c.tipo || "sectorial";
+      if (document.getElementById("coordFormSectorialId")) document.getElementById("coordFormSectorialId").value = c.sectorialId || "";
       document.getElementById("coordFormEsAdmin").checked = Boolean(c.esAdmin);
-      document.getElementById("previewClaveCoord").innerText = "12345678";
+
+      const wrapTipo = document.getElementById("wrapCoordTipo");
+      const wrapEsAdmin = document.getElementById("wrapPermisoAdminCoord");
+      if (tieneControlTotal()) {
+        if (wrapTipo) wrapTipo.classList.remove("hidden");
+        if (wrapEsAdmin) wrapEsAdmin.classList.remove("hidden");
+      } else {
+        if (wrapTipo) wrapTipo.classList.add("hidden");
+        if (wrapEsAdmin) wrapEsAdmin.classList.add("hidden");
+      }
+
+      document.getElementById("previewClaveCoord").innerText = "1234";
       document.getElementById("modalCoordTitulo").innerHTML = `<i class="fa-solid fa-user-pen text-amber-400"></i> Modificar Coordinador`;
       document.getElementById("modalCoordinador").classList.remove("hidden");
     }
@@ -2248,7 +2275,7 @@
     }
 
     function actualizarPreviewClaveCoord() {
-      document.getElementById("previewClaveCoord").innerText = "12345678";
+      document.getElementById("previewClaveCoord").innerText = "1234";
     }
 
     async function guardarCoordinador(e) {
@@ -2259,14 +2286,46 @@
       const zona = document.getElementById("coordFormZona").value.trim();
       const cedula = document.getElementById("coordFormCedula").value.trim();
       const telefono = document.getElementById("coordFormTelefono") ? document.getElementById("coordFormTelefono").value.trim() : "";
-      const tipo = esCoordinadorSectorial() ? "operativo" : (document.getElementById("coordFormTipo") ? document.getElementById("coordFormTipo").value : "sectorial");
-      const sectorialId = esCoordinadorSectorial() ? rolActual : (document.getElementById("coordFormSectorialId") ? document.getElementById("coordFormSectorialId").value : null);
-      const esAdmin = esAltaDireccion() ? document.getElementById("coordFormEsAdmin").checked : false;
-      const claveInicial = "12345678";
+
+      const puedeElegirTipo = tieneControlTotal();
+      const tipo = (idExistente && coordinadores[idExistente] && !puedeElegirTipo)
+        ? (coordinadores[idExistente].tipo || "sectorial")
+        : (puedeElegirTipo ? (document.getElementById("coordFormTipo") ? document.getElementById("coordFormTipo").value : "sectorial") : "operativo");
+      const sectorialId = (!puedeElegirTipo && esCoordinadorSectorial())
+        ? rolActual
+        : (document.getElementById("coordFormSectorialId") && document.getElementById("coordFormSectorialId").value ? document.getElementById("coordFormSectorialId").value : null);
+      const esAdmin = (idExistente && coordinadores[idExistente] && !puedeElegirTipo)
+        ? Boolean(coordinadores[idExistente].esAdmin)
+        : (puedeElegirTipo && document.getElementById("coordFormEsAdmin") ? document.getElementById("coordFormEsAdmin").checked : false);
+      const claveInicial = "1234";
       const operador = usuarioAutenticado ? usuarioAutenticado.username : "Admin";
       const operadorRol = usuarioAutenticado ? usuarioAutenticado.rolLabel : "Administrador";
 
       if (idExistente && coordinadores[idExistente]) {
+        if (modoConectado) {
+          try {
+            const res = await fetch(`${API_BASE}/coordinadores.php`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                action: "update",
+                id: idExistente,
+                nombre, zona, cedula, telefono, tipo, esAdmin,
+                operador, operadorRol
+              })
+            });
+            const json = await res.json();
+            if (!res.ok || !json.success) {
+              alert("Error al actualizar coordinador en el servidor: " + (json.error || "Error desconocido"));
+              return;
+            }
+          } catch (err) {
+            console.error("Error sincronizando coordinador:", err);
+            alert("Error de conexión al actualizar coordinador.");
+            return;
+          }
+        }
+
         coordinadores[idExistente].nombre = nombre;
         coordinadores[idExistente].zona = zona;
         coordinadores[idExistente].cedula = cedula;
@@ -2282,29 +2341,54 @@
           uAsociado.cedula = cedula;
           uAsociado.esAdmin = esAdmin;
           uAsociado.rolLabel = esAdmin ? `${rolLabel} (Admin)` : rolLabel;
-          uAsociado.aliases = [nombre.toLowerCase(), idExistente];
+          uAsociado.aliases = [nombre.toLowerCase(), cedula.toLowerCase(), cedula.replace(/\D/g, ""), idExistente].filter(Boolean);
         }
+
+        if (idExistente === rolActual && usuarioAutenticado) {
+          usuarioAutenticado.username = nombre;
+          usuarioAutenticado.cedula = cedula;
+          usuarioAutenticado.esAdmin = esAdmin;
+          document.getElementById("headerUserName").innerText = nombre;
+          document.getElementById("headerUserMeta").innerText = `Cédula: ${cedula}`;
+        }
+
+        registrarEventoBitacora(operador, operadorRol, `Modificó coordinador: ${nombre} (${zona})`);
+      } else {
+        let nuevoId = "coord_" + Date.now();
+        const rolLabel = (tipo === "sectorial") ? "Coordinador Sectorial" : "Coordinador";
+        let usernameFinal = nombre;
 
         if (modoConectado) {
           try {
-            await fetch(`${API_BASE}/coordinadores.php`, {
+            const res = await fetch(`${API_BASE}/coordinadores.php`, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
-                action: "update",
-                id: idExistente,
-                nombre, zona, cedula, telefono, tipo, esAdmin,
+                action: "create",
+                id: nuevoId,
+                nombre, zona, cedula, telefono, tipo, sectorialId, esAdmin,
+                passDefault: claveInicial,
                 operador, operadorRol
               })
             });
+            const json = await res.json();
+            if (!res.ok || !json.success) {
+              alert("No se pudo registrar el coordinador en el servidor: " + (json.error || "Error desconocido"));
+              return;
+            }
+            if (json.data && json.data.id) {
+              nuevoId = json.data.id;
+            }
+            if (json.data && json.data.username) {
+              usernameFinal = json.data.username;
+            }
           } catch (err) {
-            console.error("Error sincronizando coordinador:", err);
+            console.error("Error creando coordinador en servidor:", err);
+            alert("Error de conexión al registrar el coordinador en el servidor.");
+            return;
           }
         }
-        registrarEventoBitacora(operador, operadorRol, `Modificó coordinador: ${nombre} (${zona})`);
-      } else {
-        const nuevoId = "coord_" + Date.now();
-        const rolLabel = (tipo === "sectorial") ? "Coordinador Sectorial" : "Coordinador";
+
         coordinadores[nuevoId] = {
           id: nuevoId,
           nombre,
@@ -2318,8 +2402,8 @@
 
         usuarios.push({
           id: "u_" + nuevoId,
-          username: nombre,
-          aliases: [nombre.toLowerCase(), nuevoId, (cedula || "").replace(/\D/g, "")],
+          username: usernameFinal,
+          aliases: [nombre.toLowerCase(), usernameFinal.toLowerCase(), nuevoId, cedula.toLowerCase(), (cedula || "").replace(/\D/g, "")].filter(Boolean),
           nombreCompleto: `${nombre} (${rolLabel} ${zona})`,
           rol: nuevoId,
           rolLabel: esAdmin ? `${rolLabel} (Admin)` : rolLabel,
@@ -2328,26 +2412,11 @@
           password: claveInicial,
           intentosFallidos: 0,
           bloqueado: false,
-          primerLogin: true
+          primerLogin: false
         });
 
-        if (modoConectado) {
-          try {
-            await fetch(`${API_BASE}/coordinadores.php`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                action: "create",
-                nombre, zona, cedula, telefono, tipo, sectorialId, esAdmin,
-                operador, operadorRol
-              })
-            });
-          } catch (err) {
-            console.error("Error creando coordinador en servidor:", err);
-          }
-        }
         registrarEventoBitacora(operador, operadorRol, `Creó nuevo ${rolLabel}: ${nombre} (${zona})`);
-        alert(`¡${rolLabel} registrado con éxito!\n\nUsuario: ${nombre}\nCédula: ${cedula}\nContraseña Provisional: 12345678\n(El sistema le solicitará cambiarla al iniciar sesión).`);
+        alert(`¡${rolLabel} registrado con éxito!\n\nUsuario: ${usernameFinal}\nCédula: ${cedula}\nContraseña de acceso: ${claveInicial}`);
       }
 
       guardarCoordinadoresDB();

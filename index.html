@@ -459,8 +459,16 @@
                 </div>
               </div>
 
-              <!-- Cambiar Clave -->
+              <!-- Mi Perfil -->
               <div class="border-t border-indigo-800/80 my-1 pt-1">
+                <button type="button" onclick="abrirModalEditarPerfil(); toggleNavMenu(false);" class="w-full flex items-center gap-3 px-3.5 py-2.5 text-left text-sm font-bold rounded-xl transition text-white hover:bg-indigo-800">
+                  <i class="fa-solid fa-user-gear w-5 text-center text-amber-400"></i>
+                  <span>Mi Perfil de Usuario</span>
+                </button>
+              </div>
+
+              <!-- Cambiar Clave -->
+              <div>
                 <button type="button" onclick="abrirModalCambiarPass(false); toggleNavMenu(false);" class="w-full flex items-center gap-3 px-3.5 py-2.5 text-left text-sm font-bold rounded-xl transition text-amber-300 hover:bg-indigo-800">
                   <i class="fa-solid fa-key w-5 text-center"></i>
                   <span>Cambiar Clave</span>
@@ -470,9 +478,9 @@
           </div>
 
           <!-- Usuario Autenticado -->
-          <div class="flex items-center gap-2 sm:gap-3 bg-indigo-900/90 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-2xl border border-indigo-700">
+          <div onclick="abrirModalEditarPerfil()" class="flex items-center gap-2 sm:gap-3 bg-indigo-900/90 hover:bg-indigo-800 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-2xl border border-indigo-700 cursor-pointer transition shadow-xs" title="Clic para editar mi perfil">
             <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-amber-400 text-indigo-950 flex items-center justify-center font-black text-xs sm:text-sm shrink-0">
-              <i id="headerUserIcon" class="fa-solid fa-user-shield"></i>
+              <i id="headerUserIcon" class="fa-solid fa-user-gear"></i>
             </div>
             <div class="text-left min-w-0">
               <span id="headerUserName" class="text-xs sm:text-sm font-bold text-white leading-none block truncate max-w-[140px] sm:max-w-none">Usuario</span>
@@ -620,6 +628,42 @@
             <div class="relative h-72 w-full">
               <canvas id="chartBarCoordinadores"></canvas>
             </div>
+          </div>
+        </div>
+
+        <!-- TABLA RESUMEN DE AFILIADOS EN DASHBOARD -->
+        <div class="surface-card bg-white rounded-2xl border border-slate-200 p-6 shadow-md space-y-4">
+          <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-100 pb-4">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                <i class="fa-solid fa-users text-indigo-600"></i>
+                Padrón General de Militantes y Afiliados
+              </h3>
+              <p class="text-xs text-slate-500">Listado en tiempo real de los integrantes registrados bajo su coordinación o dirección general.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="badgeDashboardTotalAfiliados" class="px-3 py-1 rounded-xl text-xs font-black bg-indigo-50 text-indigo-700 border border-indigo-200">0 Afiliados Registrados</span>
+              <button type="button" onclick="cambiarVista('padron')" class="btn-modern !py-1.5 !px-3 !text-xs bg-indigo-600 hover:bg-indigo-700 text-white">
+                <i class="fa-solid fa-arrow-right"></i> Ver Padrón Completo
+              </button>
+            </div>
+          </div>
+          <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead class="bg-slate-100/80 text-slate-700 uppercase font-bold text-[11px] border-b border-slate-200">
+                <tr>
+                  <th class="p-3">#</th>
+                  <th class="p-3">Folio</th>
+                  <th class="p-3">Nombre Completo</th>
+                  <th class="p-3">Cédula</th>
+                  <th class="p-3">Teléfono</th>
+                  <th class="p-3">Centro de Votación / Recinto</th>
+                  <th class="p-3">Mesa</th>
+                  <th class="p-3">Coordinador Responsable</th>
+                </tr>
+              </thead>
+              <tbody id="tablaDashboardAfiliados" class="divide-y divide-slate-100 text-slate-700"></tbody>
+            </table>
           </div>
         </div>
       </section>
@@ -1269,6 +1313,49 @@
     </div>
   </div>
 
+  <!-- MODAL: MI PERFIL DE USUARIO -->
+  <div id="modalEditarPerfil" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white text-slate-800 rounded-3xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
+      <div class="bg-indigo-950 text-white px-6 py-4 flex justify-between items-center">
+        <h4 class="text-base font-extrabold flex items-center gap-2">
+          <i class="fa-solid fa-user-gear text-amber-400"></i> Mi Perfil de Usuario
+        </h4>
+        <button onclick="cerrarModalEditarPerfil()" class="text-indigo-300 hover:text-white text-2xl font-bold leading-none">&times;</button>
+      </div>
+      <form onsubmit="guardarMiPerfil(event)" class="p-6 space-y-4 text-sm">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Nombre Completo *</label>
+          <input type="text" id="perfilNombre" required class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-600 focus:outline-none font-medium">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Cédula de Identidad *</label>
+          <input type="text" id="perfilCedula" required class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-600 focus:outline-none font-medium">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Teléfono / WhatsApp</label>
+          <input type="text" id="perfilTelefono" placeholder="809-555-0101" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-600 focus:outline-none font-medium">
+        </div>
+        <div id="wrapPerfilZona">
+          <label class="block font-bold text-slate-700 mb-1">Zona / Demarcación Asignada</label>
+          <input type="text" id="perfilZona" placeholder="Ej: Zona Este" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-600 focus:outline-none font-medium">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Nueva Contraseña (Opcional)</label>
+          <input type="password" id="perfilPassword" placeholder="Dejar en blanco para conservar la actual" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-600 focus:outline-none font-medium">
+          <p class="text-[11px] text-slate-500 mt-1">Solo llene este campo si desea actualizar su contraseña de acceso.</p>
+        </div>
+        <div class="flex justify-end gap-3 pt-3 border-t border-slate-200">
+          <button type="button" onclick="cerrarModalEditarPerfil()" class="btn-modern bg-slate-200 hover:bg-slate-300 text-slate-700 !py-2.5 !px-4 !text-xs">
+            Cancelar
+          </button>
+          <button type="submit" class="btn-modern bg-indigo-600 hover:bg-indigo-700 text-white !py-2.5 !px-5 !text-xs">
+            <i class="fa-solid fa-floppy-disk"></i> Guardar Cambios
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- MODAL: FORMULARIO OFICIAL DE INSCRIPCIÓN DE MIEMBROS POR COORDINADOR / USUARIO -->
   <div id="modalFormularioMiembros" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
     <div class="bg-white text-slate-900 rounded-3xl shadow-2xl max-w-4xl w-full overflow-hidden border-2 border-amber-400 my-auto">
@@ -1466,11 +1553,13 @@
       if (idx === -1) {
         usuarios.push(defUser);
       } else {
-        usuarios[idx].username = defUser.username;
-        usuarios[idx].nombreCompleto = defUser.nombreCompleto;
-        usuarios[idx].aliases = defUser.aliases;
-        usuarios[idx].rolLabel = defUser.rolLabel;
-        if (!usuarios[idx].passwordModificada) {
+        if (!usuarios[idx].perfilModificado) {
+          usuarios[idx].username = defUser.username;
+          usuarios[idx].nombreCompleto = defUser.nombreCompleto;
+          usuarios[idx].aliases = defUser.aliases;
+          usuarios[idx].rolLabel = defUser.rolLabel;
+        }
+        if (!usuarios[idx].passwordModificada && !usuarios[idx].perfilModificado) {
           usuarios[idx].password = "12345678";
           usuarios[idx].primerLogin = true;
           usuarios[idx].intentosFallidos = 0;
@@ -1662,8 +1751,10 @@
       }
 
       // Lógica local fallback
+      const inputUserDigits = inputUser.replace(/\D/g, "");
       const userObj = usuarios.find(u =>
         u.username.toLowerCase() === inputUser ||
+        (u.cedula && (u.cedula.toLowerCase() === inputUser || (inputUserDigits && u.cedula.replace(/\D/g, "") === inputUserDigits))) ||
         (u.aliases && u.aliases.includes(inputUser))
       );
 
@@ -1761,6 +1852,127 @@
       }));
       guardarUsuarios();
       mostrarErrorLogin("Cuentas Restauradas", "Se han desbloqueado todos los usuarios y restablecido sus contraseñas iniciales (últimos 4 dígitos de su cédula).");
+    }
+
+    // =========================================================================
+    // GESTIÓN DE PERFIL DE USUARIO
+    // =========================================================================
+    function abrirModalEditarPerfil() {
+      if (!usuarioAutenticado) return;
+      document.getElementById("perfilNombre").value = usuarioAutenticado.nombreCompleto || usuarioAutenticado.username || "";
+      document.getElementById("perfilCedula").value = usuarioAutenticado.cedula || "";
+
+      const c = coordinadores[rolActual] || Object.values(coordinadores).find(x => x.cedula === usuarioAutenticado.cedula);
+      if (c && document.getElementById("perfilTelefono")) {
+        document.getElementById("perfilTelefono").value = c.telefono || "";
+      } else {
+        document.getElementById("perfilTelefono").value = "";
+      }
+
+      const wrapZona = document.getElementById("wrapPerfilZona");
+      const inputZona = document.getElementById("perfilZona");
+      if (c && c.zona) {
+        if (wrapZona) wrapZona.classList.remove("hidden");
+        if (inputZona) inputZona.value = c.zona;
+      } else {
+        if (wrapZona) wrapZona.classList.add("hidden");
+        if (inputZona) inputZona.value = "";
+      }
+
+      document.getElementById("perfilPassword").value = "";
+      document.getElementById("modalEditarPerfil").classList.remove("hidden");
+    }
+
+    function cerrarModalEditarPerfil() {
+      document.getElementById("modalEditarPerfil").classList.add("hidden");
+    }
+
+    async function guardarMiPerfil(e) {
+      e.preventDefault();
+      if (!usuarioAutenticado) return;
+
+      const nombre = document.getElementById("perfilNombre").value.trim();
+      const cedula = document.getElementById("perfilCedula").value.trim();
+      const telefono = document.getElementById("perfilTelefono") ? document.getElementById("perfilTelefono").value.trim() : "";
+      const zona = document.getElementById("perfilZona") ? document.getElementById("perfilZona").value.trim() : "";
+      const pass = document.getElementById("perfilPassword") ? document.getElementById("perfilPassword").value.trim() : "";
+
+      if (!nombre || !cedula) {
+        alert("El nombre y la cédula son obligatorios.");
+        return;
+      }
+
+      const cedulaDigits = cedula.replace(/\D/g, "");
+      usuarioAutenticado.username = nombre;
+      usuarioAutenticado.nombreCompleto = nombre;
+      usuarioAutenticado.cedula = cedula;
+      if (pass) {
+        usuarioAutenticado.password = pass;
+        usuarioAutenticado.primerLogin = false;
+      }
+
+      const uIdx = usuarios.findIndex(u => u.id === usuarioAutenticado.id);
+      if (uIdx !== -1) {
+        usuarios[uIdx].username = nombre;
+        usuarios[uIdx].nombreCompleto = nombre;
+        usuarios[uIdx].cedula = cedula;
+        usuarios[uIdx].perfilModificado = true;
+        const prevAliases = Array.isArray(usuarios[uIdx].aliases) ? usuarios[uIdx].aliases : [];
+        usuarios[uIdx].aliases = Array.from(new Set([...prevAliases, nombre.toLowerCase(), cedula.toLowerCase(), cedulaDigits].filter(Boolean)));
+        if (pass) {
+          usuarios[uIdx].password = pass;
+          usuarios[uIdx].passwordModificada = true;
+          usuarios[uIdx].primerLogin = false;
+        }
+      }
+      localStorage.setItem("padron_usuarios_v2", JSON.stringify(usuarios));
+
+      const coordId = coordinadores[rolActual] ? rolActual : (Object.values(coordinadores).find(x => x.cedula === cedula) || {}).id;
+      if (coordId && coordinadores[coordId]) {
+        coordinadores[coordId].nombre = nombre;
+        coordinadores[coordId].cedula = cedula;
+        if (telefono !== undefined) coordinadores[coordId].telefono = telefono;
+        if (zona) coordinadores[coordId].zona = zona;
+        guardarCoordinadoresDB();
+      }
+
+      if (modoConectado) {
+        try {
+          const res = await fetch(`${API_BASE}/auth.php`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "update_profile",
+              userId: usuarioAutenticado.id,
+              nombre,
+              cedula,
+              telefono,
+              zona,
+              password: pass,
+              coordId: coordId || null
+            })
+          });
+          const json = await res.json();
+          if (!res.ok || !json.success) {
+            alert("No se pudo guardar en el servidor: " + (json.error || "Error desconocido"));
+            return;
+          }
+        } catch (err) {
+          console.error("Error sincronizando perfil con servidor:", err);
+          alert("Error de conexión al guardar el perfil en el servidor.");
+          return;
+        }
+      }
+
+      document.getElementById("headerUserName").innerText = nombre;
+      document.getElementById("headerUserMeta").innerText = `Cédula: ${cedula}`;
+      const lblNombre = document.getElementById("roleUserName");
+      if (lblNombre) lblNombre.innerText = zona ? `${nombre} (${zona})` : nombre;
+
+      registrarEventoBitacora(usuarioAutenticado.username, usuarioAutenticado.rolLabel, `Modificó sus datos de perfil personal`);
+      cerrarModalEditarPerfil();
+      actualizarTodoElSistema();
+      alert("¡Perfil de usuario actualizado exitosamente!");
     }
 
     function abrirModalCambiarPass(esPrimerInicio) {
@@ -1880,7 +2092,7 @@
       const inputZona = document.getElementById("coordFormZona");
       const inputSectorialId = document.getElementById("coordFormSectorialId");
 
-      if (esCoordinadorSectorial()) {
+      if (esCoordinadorSectorial() && !tieneControlTotal()) {
         const cSect = coordinadores[rolActual] || {};
         if (wrapTipo) wrapTipo.classList.add("hidden");
         if (tipoSelect) tipoSelect.value = "operativo";
@@ -1901,7 +2113,7 @@
     }
 
     function editarCoordinador(coordId) {
-      if (!tieneControlTotal() && !esAltaDireccion()) {
+      if (!tieneControlTotal() && !esAltaDireccion() && coordId !== rolActual) {
         alert("Solo la Alta Dirección puede editar a otros coordinadores.");
         return;
       }
@@ -1913,7 +2125,19 @@
       document.getElementById("coordFormCedula").value = c.cedula || "";
       if (document.getElementById("coordFormTelefono")) document.getElementById("coordFormTelefono").value = c.telefono || "";
       if (document.getElementById("coordFormTipo")) document.getElementById("coordFormTipo").value = c.tipo || "sectorial";
+      if (document.getElementById("coordFormSectorialId")) document.getElementById("coordFormSectorialId").value = c.sectorialId || "";
       document.getElementById("coordFormEsAdmin").checked = Boolean(c.esAdmin);
+
+      const wrapTipo = document.getElementById("wrapCoordTipo");
+      const wrapEsAdmin = document.getElementById("wrapPermisoAdminCoord");
+      if (tieneControlTotal()) {
+        if (wrapTipo) wrapTipo.classList.remove("hidden");
+        if (wrapEsAdmin) wrapEsAdmin.classList.remove("hidden");
+      } else {
+        if (wrapTipo) wrapTipo.classList.add("hidden");
+        if (wrapEsAdmin) wrapEsAdmin.classList.add("hidden");
+      }
+
       document.getElementById("previewClaveCoord").innerText = "12345678";
       document.getElementById("modalCoordTitulo").innerHTML = `<i class="fa-solid fa-user-pen text-amber-400"></i> Modificar Coordinador`;
       document.getElementById("modalCoordinador").classList.remove("hidden");
@@ -1929,21 +2153,53 @@
 
     async function guardarCoordinador(e) {
       e.preventDefault();
-      if (!tieneControlTotal() && !esCoordinadorSectorial() && !esAltaDireccion()) return;
-
       const idExistente = document.getElementById("coordFormId").value;
+      if (!tieneControlTotal() && !esCoordinadorSectorial() && !esAltaDireccion() && idExistente !== rolActual) return;
+
       const nombre = document.getElementById("coordFormNombre").value.trim();
       const zona = document.getElementById("coordFormZona").value.trim();
       const cedula = document.getElementById("coordFormCedula").value.trim();
       const telefono = document.getElementById("coordFormTelefono") ? document.getElementById("coordFormTelefono").value.trim() : "";
-      const tipo = esCoordinadorSectorial() ? "operativo" : (document.getElementById("coordFormTipo") ? document.getElementById("coordFormTipo").value : "sectorial");
-      const sectorialId = esCoordinadorSectorial() ? rolActual : (document.getElementById("coordFormSectorialId") ? document.getElementById("coordFormSectorialId").value : null);
-      const esAdmin = esAltaDireccion() ? document.getElementById("coordFormEsAdmin").checked : false;
+
+      const puedeElegirTipo = tieneControlTotal();
+      const tipo = (idExistente && coordinadores[idExistente] && !puedeElegirTipo)
+        ? (coordinadores[idExistente].tipo || "sectorial")
+        : (puedeElegirTipo ? (document.getElementById("coordFormTipo") ? document.getElementById("coordFormTipo").value : "sectorial") : "operativo");
+      const sectorialId = (!puedeElegirTipo && esCoordinadorSectorial())
+        ? rolActual
+        : (document.getElementById("coordFormSectorialId") && document.getElementById("coordFormSectorialId").value ? document.getElementById("coordFormSectorialId").value : null);
+      const esAdmin = (idExistente && coordinadores[idExistente] && !puedeElegirTipo)
+        ? Boolean(coordinadores[idExistente].esAdmin)
+        : (puedeElegirTipo && document.getElementById("coordFormEsAdmin") ? document.getElementById("coordFormEsAdmin").checked : false);
       const claveInicial = "12345678";
       const operador = usuarioAutenticado ? usuarioAutenticado.username : "Admin";
       const operadorRol = usuarioAutenticado ? usuarioAutenticado.rolLabel : "Administrador";
 
       if (idExistente && coordinadores[idExistente]) {
+        if (modoConectado) {
+          try {
+            const res = await fetch(`${API_BASE}/coordinadores.php`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                action: "update",
+                id: idExistente,
+                nombre, zona, cedula, telefono, tipo, esAdmin,
+                operador, operadorRol
+              })
+            });
+            const json = await res.json();
+            if (!res.ok || !json.success) {
+              alert("Error al actualizar coordinador en el servidor: " + (json.error || "Error desconocido"));
+              return;
+            }
+          } catch (err) {
+            console.error("Error sincronizando coordinador:", err);
+            alert("Error de conexión al actualizar coordinador.");
+            return;
+          }
+        }
+
         coordinadores[idExistente].nombre = nombre;
         coordinadores[idExistente].zona = zona;
         coordinadores[idExistente].cedula = cedula;
@@ -1959,29 +2215,54 @@
           uAsociado.cedula = cedula;
           uAsociado.esAdmin = esAdmin;
           uAsociado.rolLabel = esAdmin ? `${rolLabel} (Admin)` : rolLabel;
-          uAsociado.aliases = [nombre.toLowerCase(), idExistente];
+          uAsociado.aliases = [nombre.toLowerCase(), cedula.toLowerCase(), cedula.replace(/\D/g, ""), idExistente].filter(Boolean);
         }
+
+        if (idExistente === rolActual && usuarioAutenticado) {
+          usuarioAutenticado.username = nombre;
+          usuarioAutenticado.cedula = cedula;
+          usuarioAutenticado.esAdmin = esAdmin;
+          document.getElementById("headerUserName").innerText = nombre;
+          document.getElementById("headerUserMeta").innerText = `Cédula: ${cedula}`;
+        }
+
+        registrarEventoBitacora(operador, operadorRol, `Modificó coordinador: ${nombre} (${zona})`);
+      } else {
+        let nuevoId = "coord_" + Date.now();
+        const rolLabel = (tipo === "sectorial") ? "Coordinador Sectorial" : "Coordinador";
+        let usernameFinal = nombre;
 
         if (modoConectado) {
           try {
-            await fetch(`${API_BASE}/coordinadores.php`, {
+            const res = await fetch(`${API_BASE}/coordinadores.php`, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
-                action: "update",
-                id: idExistente,
-                nombre, zona, cedula, telefono, tipo, esAdmin,
+                action: "create",
+                id: nuevoId,
+                nombre, zona, cedula, telefono, tipo, sectorialId, esAdmin,
+                passDefault: claveInicial,
                 operador, operadorRol
               })
             });
+            const json = await res.json();
+            if (!res.ok || !json.success) {
+              alert("No se pudo registrar el coordinador en el servidor: " + (json.error || "Error desconocido"));
+              return;
+            }
+            if (json.data && json.data.id) {
+              nuevoId = json.data.id;
+            }
+            if (json.data && json.data.username) {
+              usernameFinal = json.data.username;
+            }
           } catch (err) {
-            console.error("Error sincronizando coordinador:", err);
+            console.error("Error creando coordinador en servidor:", err);
+            alert("Error de conexión al registrar el coordinador en el servidor.");
+            return;
           }
         }
-        registrarEventoBitacora(operador, operadorRol, `Modificó coordinador: ${nombre} (${zona})`);
-      } else {
-        const nuevoId = "coord_" + Date.now();
-        const rolLabel = (tipo === "sectorial") ? "Coordinador Sectorial" : "Coordinador";
+
         coordinadores[nuevoId] = {
           id: nuevoId,
           nombre,
@@ -1995,8 +2276,8 @@
 
         usuarios.push({
           id: "u_" + nuevoId,
-          username: nombre,
-          aliases: [nombre.toLowerCase(), nuevoId, (cedula || "").replace(/\D/g, "")],
+          username: usernameFinal,
+          aliases: [nombre.toLowerCase(), usernameFinal.toLowerCase(), nuevoId, cedula.toLowerCase(), (cedula || "").replace(/\D/g, "")].filter(Boolean),
           nombreCompleto: `${nombre} (${rolLabel} ${zona})`,
           rol: nuevoId,
           rolLabel: esAdmin ? `${rolLabel} (Admin)` : rolLabel,
@@ -2008,23 +2289,8 @@
           primerLogin: true
         });
 
-        if (modoConectado) {
-          try {
-            await fetch(`${API_BASE}/coordinadores.php`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                action: "create",
-                nombre, zona, cedula, telefono, tipo, sectorialId, esAdmin,
-                operador, operadorRol
-              })
-            });
-          } catch (err) {
-            console.error("Error creando coordinador en servidor:", err);
-          }
-        }
         registrarEventoBitacora(operador, operadorRol, `Creó nuevo ${rolLabel}: ${nombre} (${zona})`);
-        alert(`¡${rolLabel} registrado con éxito!\n\nUsuario: ${nombre}\nCédula: ${cedula}\nContraseña Provisional: 12345678\n(El sistema le solicitará cambiarla al iniciar sesión).`);
+        alert(`¡${rolLabel} registrado con éxito!\n\nUsuario: ${usernameFinal}\nCédula: ${cedula}\nContraseña Provisional: ${claveInicial}\n(El sistema le solicitará cambiarla al iniciar sesión).`);
       }
 
       guardarCoordinadoresDB();
@@ -2316,7 +2582,10 @@
     });
 
     function cambiarVista(vista) {
-      if ((vista === "asistencia" || vista === "comparador" || vista === "seguridad" || vista === "dashboard" || vista === "misionVision") && !tieneControlTotal()) {
+      if (vista === "seguridad" && !tieneControlTotal()) {
+        return;
+      }
+      if ((vista === "asistencia" || vista === "comparador" || vista === "dashboard" || vista === "misionVision") && !tieneControlTotal() && !esCoordinadorSectorial()) {
         return;
       }
       const vistas = {
@@ -2434,6 +2703,41 @@
       document.getElementById("kpiTotalCoordinadores").innerText = stats.totalCoordinadores;
       document.getElementById("kpiPromedioCoord").innerText = stats.promedio;
 
+      // Renderizar tabla en vivo de afiliados en Dashboard
+      const tbodyDash = document.getElementById("tablaDashboardAfiliados");
+      const badgeTotalDash = document.getElementById("badgeDashboardTotalAfiliados");
+      if (badgeTotalDash) {
+        badgeTotalDash.innerText = `${stats.totalGeneral} Afiliados Registrados`;
+      }
+      if (tbodyDash) {
+        const esSoloCoord = !tieneControlTotal() && rolActual && rolActual.startsWith("coord_") && !esCoordinadorSectorial();
+        const datosMostrar = esSoloCoord
+          ? datos.filter(d => d.coordId === rolActual)
+          : datos;
+
+        if (datosMostrar.length === 0) {
+          tbodyDash.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-slate-400 font-semibold">No hay afiliados registrados en esta vista.</td></tr>`;
+        } else {
+          tbodyDash.innerHTML = datosMostrar.map((d, i) => {
+            const c = coordinadores[d.coordId] || { nombre: "Sin Asignar", zona: "" };
+            const cenDir = d.centroDireccion || d.centroVotacion || d.recinto || "---";
+            const bgRow = i % 2 === 0 ? "bg-white" : "bg-slate-50/50";
+            return `
+              <tr class="${bgRow} hover:bg-indigo-50/50 transition">
+                <td class="p-3 font-black text-slate-500">${i + 1}.</td>
+                <td class="p-3 font-mono font-bold text-indigo-700">${d.folio || ('AF-' + String(d.id).padStart(3, '0'))}</td>
+                <td class="p-3 font-bold text-slate-900">${d.nombre}</td>
+                <td class="p-3 font-mono text-slate-600">${d.cedula}</td>
+                <td class="p-3 text-slate-600">${d.telefono || '---'}</td>
+                <td class="p-3 text-slate-700 font-medium">${cenDir}</td>
+                <td class="p-3 text-slate-700 font-mono">${d.mesaElectoral || '---'}</td>
+                <td class="p-3 font-semibold text-indigo-900">${c.nombre} <span class="text-[10px] text-slate-500 font-normal">(${c.zona})</span></td>
+              </tr>
+            `;
+          }).join("");
+        }
+      }
+
       if (stats.mayor) {
         document.getElementById("kpiMayorNombre").innerText = stats.mayor.nombre;
         document.getElementById("kpiMayorDetalle").innerText = `${stats.mayor.cantidad} afiliados (${stats.mayor.porcentaje}%)`;
@@ -2459,16 +2763,15 @@
           ? "bg-amber-500"
           : "bg-rose-500";
 
-        const botonesCoord = tieneControlTotal() ? `
+        const puedeEditar = tieneControlTotal() || c.id === rolActual;
+        const botonesCoord = puedeEditar ? `
           <div class="flex justify-between items-center gap-1.5 pt-2 border-t border-slate-200/70">
             <span class="text-[11px] font-bold text-indigo-700"><i class="fa-solid fa-clipboard-list mr-1"></i>Clic para ver formulario</span>
             <div class="flex gap-1.5">
               <button onclick="event.stopPropagation(); editarCoordinador('${c.id}')" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 hover:bg-amber-200 transition" title="Editar Coordinador">
                 <i class="fa-solid fa-pen"></i> Editar
               </button>
-              <button onclick="event.stopPropagation(); eliminarCoordinador('${c.id}')" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 hover:bg-rose-200 transition" title="Eliminar Coordinador">
-                <i class="fa-solid fa-trash"></i>
-              </button>
+              ${tieneControlTotal() ? `<button onclick="event.stopPropagation(); eliminarCoordinador('${c.id}')" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 hover:bg-rose-200 transition" title="Eliminar Coordinador"><i class="fa-solid fa-trash"></i></button>` : ''}
             </div>
           </div>
         ` : `<div class="pt-2 border-t border-slate-200/70 text-[11px] font-bold text-indigo-700"><i class="fa-solid fa-clipboard-list mr-1"></i>Clic para ver miembros</div>`;

@@ -27,12 +27,12 @@ try {
     try {
         $db->exec("UPDATE usuarios SET password = '1234', bloqueado = 0, intentos_fallidos = 0, primer_login = 0");
         $db->exec("UPDATE usuarios SET username = 'Directora Ejecutiva', nombre_completo = 'Directora Ejecutiva', rol_label = 'Directora Ejecutiva' WHERE id = 'u_directora'");
-        $db->exec("UPDATE usuarios SET rol = 'coord_1', rol_label = 'Coordinador Sectorial' WHERE id = 'u_carlos'");
-        $db->exec("UPDATE usuarios SET rol = 'coord_2', rol_label = 'Coordinadora Sectorial' WHERE id = 'u_rosa'");
-        $db->exec("UPDATE usuarios SET rol = 'coord_3', rol_label = 'Coordinador Sectorial (Admin)' WHERE id = 'u_roberto'");
-        $db->exec("UPDATE usuarios SET rol = 'coord_4', rol_label = 'Coordinador de Equipo' WHERE id = 'u_juan'");
-        $db->exec("UPDATE usuarios SET rol = 'coord_5', rol_label = 'Coordinadora de Equipo' WHERE id = 'u_carmen'");
-        $db->exec("UPDATE usuarios SET rol = 'coord_6', rol_label = 'Coordinador de Equipo' WHERE id = 'u_luis'");
+        $db->exec("UPDATE usuarios SET rol = 'coord_1', rol_label = 'Coordinador Sectorial' WHERE id = 'u_carlos' AND rol IN ('sectorial', 'coordinador')");
+        $db->exec("UPDATE usuarios SET rol = 'coord_2', rol_label = 'Coordinadora Sectorial' WHERE id = 'u_rosa' AND rol IN ('sectorial', 'coordinador')");
+        $db->exec("UPDATE usuarios SET rol = 'coord_3', rol_label = 'Coordinador Sectorial (Admin)' WHERE id = 'u_roberto' AND rol IN ('sectorial', 'coordinador')");
+        $db->exec("UPDATE usuarios SET rol = 'coord_4', rol_label = 'Coordinador de Equipo' WHERE id = 'u_juan' AND rol IN ('sectorial', 'coordinador')");
+        $db->exec("UPDATE usuarios SET rol = 'coord_5', rol_label = 'Coordinadora de Equipo' WHERE id = 'u_carmen' AND rol IN ('sectorial', 'coordinador')");
+        $db->exec("UPDATE usuarios SET rol = 'coord_6', rol_label = 'Coordinador de Equipo' WHERE id = 'u_luis' AND rol IN ('sectorial', 'coordinador')");
         $db->exec("UPDATE coordinadores SET es_admin = 1 WHERE id = 'coord_3'");
     } catch (Exception $e) {}
 
