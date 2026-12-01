@@ -494,7 +494,7 @@
             </div>
             <div class="text-left min-w-0">
               <span id="headerUserName" class="text-xs sm:text-sm font-bold text-white leading-none block truncate max-w-[140px] sm:max-w-none">Usuario</span>
-              <p id="headerUserMeta" class="text-[10px] sm:text-[11px] text-indigo-300 mt-0.5 hidden sm:block">Cédula: ---</p>
+              <p id="headerUserMeta" class="text-[10px] sm:text-[11px] text-amber-300 font-semibold mt-0.5 block">Editar perfil</p>
             </div>
           </div>
 
@@ -2020,7 +2020,7 @@
       }
 
       document.getElementById("headerUserName").innerText = nombre;
-      document.getElementById("headerUserMeta").innerText = `Cédula: ${cedula}`;
+      document.getElementById("headerUserMeta").innerText = "Editar perfil";
       const lblNombre = document.getElementById("roleUserName");
       if (lblNombre) lblNombre.innerText = zona ? `${nombre} (${zona})` : nombre;
 
@@ -2278,7 +2278,7 @@
           usuarioAutenticado.cedula = cedula;
           usuarioAutenticado.esAdmin = esAdmin;
           document.getElementById("headerUserName").innerText = nombre;
-          document.getElementById("headerUserMeta").innerText = `Cédula: ${cedula}`;
+          document.getElementById("headerUserMeta").innerText = "Editar perfil";
         }
 
         registrarEventoBitacora(operador, operadorRol, `Modificó coordinador: ${nombre} (${zona})`);
@@ -2497,7 +2497,7 @@
       document.getElementById("headerUserName").innerText = usuarioAutenticado.username;
       const roleBadgeEl = document.getElementById("headerUserRoleBadge");
       if (roleBadgeEl) roleBadgeEl.innerText = usuarioAutenticado.rolLabel;
-      document.getElementById("headerUserMeta").innerText = `Cédula: ${usuarioAutenticado.cedula}`;
+      document.getElementById("headerUserMeta").innerText = "Editar perfil";
       document.getElementById("lblUltimoAcceso").innerHTML = `<i class="fa-regular fa-clock mr-1"></i>Ingreso: ${usuarioAutenticado.ultimoAcceso || "Ahora"}`;
 
       const badge = document.getElementById("roleBadge");
