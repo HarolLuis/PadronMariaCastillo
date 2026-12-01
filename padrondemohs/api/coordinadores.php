@@ -162,13 +162,14 @@ if ($method === 'POST') {
             jsonResponse(['success' => false, 'error' => 'Datos incompletos.'], 400);
         }
 
-        $stmt = $db->prepare("UPDATE coordinadores SET nombre = ?, zona = ?, cedula = ?, tipo = ?, es_admin = ? WHERE id = ?");
-        $stmt->execute([$nombre, $zona, $cedula, $tipo, $esAdmin, $id]);
+        $telefono = trim($input['telefono'] ?? '');
+        $stmt = $db->prepare("UPDATE coordinadores SET nombre = ?, zona = ?, cedula = ?, telefono = ?, tipo = ?, es_admin = ? WHERE id = ?");
+        $stmt->execute([$nombre, $zona, $cedula, $telefono, $tipo, $esAdmin, $id]);
 
-        $rolLabel = ($tipo === 'sectorial') ? 'Coordinador Sectorial' : 'Coordinador';
+        $rolLabel = ($tipo === 'sectorial') ? ($esAdmin ? 'Coordinador Sectorial (Admin)' : 'Coordinador Sectorial') : 'Coordinador';
         $aliases = json_encode([strtolower($nombre), strtolower($zona), $id], JSON_UNESCAPED_UNICODE);
-        $stmtUser = $db->prepare("UPDATE usuarios SET username = ?, aliases = ?, nombre_completo = ?, cedula = ?, rol_label = ? WHERE rol = ?");
-        $stmtUser->execute([$nombre, $aliases, "$nombre ($rolLabel $zona)", $cedula, $rolLabel, $id]);
+        $stmtUser = $db->prepare("UPDATE usuarios SET username = ?, aliases = ?, nombre_completo = ?, cedula = ?, rol_label = ? WHERE rol = ? OR id = ?");
+        $stmtUser->execute([$nombre, $aliases, "$nombre ($rolLabel $zona)", $cedula, $rolLabel, $id, 'u_' . $id]);
 
         registrarBitacora($db, $operador, $operadorRol, "Actualizó datos de $rolLabel: $nombre");
 

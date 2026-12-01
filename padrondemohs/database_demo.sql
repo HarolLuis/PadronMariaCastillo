@@ -135,7 +135,7 @@ ALTER TABLE `bitacora` AUTO_INCREMENT = 1;
 INSERT INTO `coordinadores` (`id`, `nombre`, `zona`, `cedula`, `telefono`, `tipo`, `sectorial_id`, `es_admin`, `activo`) VALUES
 ('coord_1', 'Carlos Santana', 'Zona Norte', '001-0987654-3', '809-555-0101', 'sectorial', NULL, 0, 1),
 ('coord_2', 'Rosa Gómez', 'Zona Sur', '001-8765432-1', '809-555-0202', 'sectorial', NULL, 0, 1),
-('coord_3', 'Roberto Almonte', 'Zona Este', '001-7654321-0', '809-555-0303', 'sectorial', NULL, 0, 1),
+('coord_3', 'Roberto Almonte', 'Zona Este', '001-7654321-0', '809-555-0303', 'sectorial', NULL, 1, 1),
 ('coord_4', 'Juan Pérez', 'Zona Este', '001-3456789-0', '809-555-0404', 'equipo', 'coord_3', 0, 1),
 ('coord_5', 'Carmen Delgado', 'Zona Norte', '001-4567891-2', '809-555-0505', 'equipo', 'coord_1', 0, 1),
 ('coord_6', 'Luis Morales', 'Zona Sur', '001-5678912-3', '809-555-0606', 'equipo', 'coord_2', 0, 1);
@@ -145,12 +145,12 @@ INSERT INTO `usuarios` (`id`, `username`, `aliases`, `nombre_completo`, `rol`, `
 ('u_admin', 'Administrador', '["admin", "administrador"]', 'Administrador General del Sistema', 'admin', 'Administrador', '001-1234567-8', '1234', 0, 0, 0, NULL),
 ('u_directora', 'Directora Ejecutiva', '["directora", "directora ejecutiva", "ejecutiva"]', 'Directora Ejecutiva del Partido', 'directora', 'Directora Ejecutiva', '001-4567890-2', '1234', 0, 0, 0, NULL),
 ('u_campana', 'Robert Ritz M. Roque Rivas', '["robert", "robert rivas", "campana"]', 'Robert Ritz M. Roque Rivas', 'campana', 'Coordinador de Campaña', '001-7788990-5', '1234', 0, 0, 0, NULL),
-('u_carlos', 'Carlos Santana', '["carlos", "carlos santana"]', 'Carlos Santana', 'sectorial', 'Coordinador Sectorial', '001-0987654-3', '1234', 0, 0, 0, NULL),
-('u_rosa', 'Rosa Gomez', '["rosa", "rosa gomez"]', 'Rosa Gómez', 'sectorial', 'Coordinadora Sectorial', '001-8765432-1', '1234', 0, 0, 0, NULL),
-('u_roberto', 'Roberto Almonte', '["roberto", "roberto almonte"]', 'Roberto Almonte', 'sectorial', 'Coordinador Sectorial', '001-7654321-0', '1234', 0, 0, 0, NULL),
-('u_juan', 'Juan Perez', '["juan", "juan perez"]', 'Juan Pérez', 'coordinador', 'Coordinador de Equipo', '001-3456789-0', '1234', 0, 0, 0, NULL),
-('u_carmen', 'Carmen Delgado', '["carmen", "carmen delgado"]', 'Carmen Delgado', 'coordinador', 'Coordinadora de Equipo', '001-4567891-2', '1234', 0, 0, 0, NULL),
-('u_luis', 'Luis Morales', '["luis", "luis morales"]', 'Luis Morales', 'coordinador', 'Coordinador de Equipo', '001-5678912-3', '1234', 0, 0, 0, NULL);
+('u_carlos', 'Carlos Santana', '["carlos", "carlos santana"]', 'Carlos Santana (Coord. Sectorial Zona Norte)', 'coord_1', 'Coordinador Sectorial', '001-0987654-3', '1234', 0, 0, 0, NULL),
+('u_rosa', 'Rosa Gomez', '["rosa", "rosa gomez"]', 'Rosa Gómez (Coord. Sectorial Zona Sur)', 'coord_2', 'Coordinadora Sectorial', '001-8765432-1', '1234', 0, 0, 0, NULL),
+('u_roberto', 'Roberto Almonte', '["roberto", "roberto almonte"]', 'Roberto Almonte (Coord. Sectorial Zona Este)', 'coord_3', 'Coordinador Sectorial (Admin)', '001-7654321-0', '1234', 0, 0, 0, NULL),
+('u_juan', 'Juan Perez', '["juan", "juan perez"]', 'Juan Pérez (Coord. Equipo Zona Este)', 'coord_4', 'Coordinador de Equipo', '001-3456789-0', '1234', 0, 0, 0, NULL),
+('u_carmen', 'Carmen Delgado', '["carmen", "carmen delgado"]', 'Carmen Delgado (Coord. Equipo Zona Norte)', 'coord_5', 'Coordinadora de Equipo', '001-4567891-2', '1234', 0, 0, 0, NULL),
+('u_luis', 'Luis Morales', '["luis", "luis morales"]', 'Luis Morales (Coord. Equipo Zona Sur)', 'coord_6', 'Coordinador de Equipo', '001-5678912-3', '1234', 0, 0, 0, NULL);
 
 -- 3. Padrón de Militantes (30 Militantes de Demostración distribuidos en meses Feb-Jun)
 INSERT INTO `afiliados` (`folio`, `cedula`, `nombre`, `telefono`, `centro_direccion`, `mesa_electoral`, `coord_id`, `mes`, `fecha`) VALUES

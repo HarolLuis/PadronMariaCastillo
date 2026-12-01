@@ -492,8 +492,16 @@
                 </div>
               </div>
 
-              <!-- Cambiar Clave -->
+              <!-- Mi Perfil -->
               <div class="border-t border-indigo-800/80 my-1 pt-1">
+                <button type="button" onclick="abrirModalEditarPerfil(); toggleNavMenu(false);" class="w-full flex items-center gap-3 px-3.5 py-2.5 text-left text-sm font-bold rounded-xl transition text-white hover:bg-indigo-800">
+                  <i class="fa-solid fa-user-gear w-5 text-center text-amber-400"></i>
+                  <span>Mi Perfil de Usuario</span>
+                </button>
+              </div>
+
+              <!-- Cambiar Clave -->
+              <div>
                 <button type="button" onclick="abrirModalCambiarPass(false); toggleNavMenu(false);" class="w-full flex items-center gap-3 px-3.5 py-2.5 text-left text-sm font-bold rounded-xl transition text-amber-300 hover:bg-indigo-800">
                   <i class="fa-solid fa-key w-5 text-center"></i>
                   <span>Cambiar Clave</span>
@@ -503,9 +511,9 @@
           </div>
 
           <!-- Usuario Autenticado -->
-          <div class="flex items-center gap-2 sm:gap-3 bg-indigo-900/90 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-2xl border border-indigo-700">
+          <div onclick="abrirModalEditarPerfil()" class="flex items-center gap-2 sm:gap-3 bg-indigo-900/90 hover:bg-indigo-800 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-2xl border border-indigo-700 cursor-pointer transition shadow-xs" title="Clic para ver y editar mi perfil">
             <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-amber-400 text-indigo-950 flex items-center justify-center font-black text-xs sm:text-sm shrink-0">
-              <i id="headerUserIcon" class="fa-solid fa-user-shield"></i>
+              <i id="headerUserIcon" class="fa-solid fa-user-gear"></i>
             </div>
             <div class="text-left min-w-0">
               <span id="headerUserName" class="text-xs sm:text-sm font-bold text-white leading-none block truncate max-w-[140px] sm:max-w-none">Usuario</span>
@@ -653,6 +661,42 @@
             <div class="relative h-72 w-full">
               <canvas id="chartBarCoordinadores"></canvas>
             </div>
+          </div>
+        </div>
+
+        <!-- TABLA RESUMEN DE AFILIADOS EN DASHBOARD -->
+        <div class="surface-card bg-white rounded-2xl border border-slate-200 p-6 shadow-md space-y-4">
+          <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-100 pb-4">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                <i class="fa-solid fa-users text-indigo-600"></i>
+                Padrón General de Militantes y Afiliados
+              </h3>
+              <p class="text-xs text-slate-500">Listado en tiempo real de los integrantes registrados bajo su coordinación o dirección general.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="badgeDashboardTotalAfiliados" class="px-3 py-1 rounded-xl text-xs font-black bg-indigo-50 text-indigo-700 border border-indigo-200">30 Afiliados Registrados</span>
+              <button type="button" onclick="cambiarVista('padron')" class="btn-modern !py-1.5 !px-3 !text-xs bg-indigo-600 hover:bg-indigo-700 text-white">
+                <i class="fa-solid fa-arrow-right"></i> Ver Padrón Completo
+              </button>
+            </div>
+          </div>
+          <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead class="bg-slate-100/80 text-slate-700 uppercase font-bold text-[11px] border-b border-slate-200">
+                <tr>
+                  <th class="p-3">#</th>
+                  <th class="p-3">Folio</th>
+                  <th class="p-3">Nombre Completo</th>
+                  <th class="p-3">Cédula</th>
+                  <th class="p-3">Teléfono</th>
+                  <th class="p-3">Centro de Votación / Recinto</th>
+                  <th class="p-3">Mesa</th>
+                  <th class="p-3">Coordinador Responsable</th>
+                </tr>
+              </thead>
+              <tbody id="tablaDashboardAfiliados" class="divide-y divide-slate-100 text-slate-700"></tbody>
+            </table>
           </div>
         </div>
       </section>
@@ -1302,6 +1346,49 @@
     </div>
   </div>
 
+  <!-- MODAL: MI PERFIL DE USUARIO -->
+  <div id="modalEditarPerfil" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white text-slate-800 rounded-3xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
+      <div class="bg-indigo-950 text-white px-6 py-4 flex justify-between items-center">
+        <h4 class="text-base font-extrabold flex items-center gap-2">
+          <i class="fa-solid fa-user-gear text-amber-400"></i> Mi Perfil de Usuario
+        </h4>
+        <button onclick="cerrarModalEditarPerfil()" class="text-indigo-300 hover:text-white text-2xl font-bold leading-none">&times;</button>
+      </div>
+      <form onsubmit="guardarMiPerfil(event)" class="p-6 space-y-4 text-sm">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Nombre Completo *</label>
+          <input type="text" id="perfilNombre" required class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-600 focus:outline-none font-medium">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Cédula de Identidad *</label>
+          <input type="text" id="perfilCedula" required class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-600 focus:outline-none font-medium">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Teléfono / WhatsApp</label>
+          <input type="text" id="perfilTelefono" placeholder="809-555-0101" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-600 focus:outline-none font-medium">
+        </div>
+        <div id="wrapPerfilZona">
+          <label class="block font-bold text-slate-700 mb-1">Zona / Demarcación Asignada</label>
+          <input type="text" id="perfilZona" placeholder="Ej: Zona Este" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-600 focus:outline-none font-medium">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Nueva Contraseña (Opcional)</label>
+          <input type="password" id="perfilPassword" placeholder="Dejar en blanco para conservar la actual" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-600 focus:outline-none font-medium">
+          <p class="text-[11px] text-slate-500 mt-1">Solo llene este campo si desea actualizar su contraseña de acceso.</p>
+        </div>
+        <div class="flex justify-end gap-3 pt-3 border-t border-slate-200">
+          <button type="button" onclick="cerrarModalEditarPerfil()" class="btn-modern bg-slate-200 hover:bg-slate-300 text-slate-700 !py-2.5 !px-4 !text-xs">
+            Cancelar
+          </button>
+          <button type="submit" class="btn-modern bg-indigo-600 hover:bg-indigo-700 text-white !py-2.5 !px-5 !text-xs">
+            <i class="fa-solid fa-floppy-disk"></i> Guardar Cambios
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- MODAL: FORMULARIO OFICIAL DE INSCRIPCIÓN DE MIEMBROS POR COORDINADOR / USUARIO -->
   <div id="modalFormularioMiembros" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
     <div class="bg-white text-slate-900 rounded-3xl shadow-2xl max-w-4xl w-full overflow-hidden border-2 border-amber-400 my-auto">
@@ -1396,15 +1483,21 @@
     const API_BASE = "api";
     let modoConectado = false;
 
-    // Coordinadores territoriales por defecto (inicia limpio para coordinadores reales)
-    const coordinadoresDefault = {};
+    // Coordinadores territoriales por defecto en Entorno Demo
+    const coordinadoresDefault = {
+      coord_1: { id: "coord_1", nombre: "Carlos Santana", zona: "Zona Norte", cedula: "001-0987654-3", telefono: "809-555-0101", tipo: "sectorial", esAdmin: false },
+      coord_2: { id: "coord_2", nombre: "Rosa Gómez", zona: "Zona Sur", cedula: "001-8765432-1", telefono: "809-555-0202", tipo: "sectorial", esAdmin: false },
+      coord_3: { id: "coord_3", nombre: "Roberto Almonte", zona: "Zona Este", cedula: "001-7654321-0", telefono: "809-555-0303", tipo: "sectorial", esAdmin: true },
+      coord_4: { id: "coord_4", nombre: "Juan Pérez", zona: "Zona Este", cedula: "001-3456789-0", telefono: "809-555-0404", tipo: "equipo", sectorialId: "coord_3", esAdmin: false },
+      coord_5: { id: "coord_5", nombre: "Carmen Delgado", zona: "Zona Norte", cedula: "001-4567891-2", telefono: "809-555-0505", tipo: "equipo", sectorialId: "coord_1", esAdmin: false },
+      coord_6: { id: "coord_6", nombre: "Luis Morales", zona: "Zona Sur", cedula: "001-5678912-3", telefono: "809-555-0606", tipo: "equipo", sectorialId: "coord_2", esAdmin: false }
+    };
 
     let coordinadores = JSON.parse(localStorage.getItem("padron_coordinadores_v2")) || coordinadoresDefault;
-    // Purgar coordinadores demo eliminados si persisten en cache
-    if (coordinadores.coord_1) delete coordinadores.coord_1;
-    if (coordinadores.coord_2) delete coordinadores.coord_2;
-    if (coordinadores.coord_3) delete coordinadores.coord_3;
-    localStorage.setItem("padron_coordinadores_v2", JSON.stringify(coordinadores));
+    if (!coordinadores.coord_3) {
+      coordinadores = coordinadoresDefault;
+      localStorage.setItem("padron_coordinadores_v2", JSON.stringify(coordinadores));
+    }
 
     function guardarCoordinadoresDB() {
       localStorage.setItem("padron_coordinadores_v2", JSON.stringify(coordinadores));
@@ -1452,10 +1545,10 @@
         rol: "admin",
         rolLabel: "Administrador",
         cedula: "001-1234567-8",
-        password: "12345678", // Contraseña provisional para primer acceso
+        password: "1234",
         intentosFallidos: 0,
         bloqueado: false,
-        primerLogin: true
+        primerLogin: false
       },
       {
         id: "u_directora",
@@ -1465,10 +1558,10 @@
         rol: "directora",
         rolLabel: "Directora Ejecutiva",
         cedula: "001-4567890-2",
-        password: "12345678", // Contraseña provisional para primer acceso
+        password: "1234",
         intentosFallidos: 0,
         bloqueado: false,
-        primerLogin: true
+        primerLogin: false
       },
       {
         id: "u_campana",
@@ -1478,22 +1571,94 @@
         rol: "campana",
         rolLabel: "Coordinador de Campaña",
         cedula: "001-7788990-5",
-        password: "12345678", // Contraseña provisional para primer acceso
+        password: "1234",
         intentosFallidos: 0,
         bloqueado: false,
-        primerLogin: true
+        primerLogin: false
       },
+      {
+        id: "u_carlos",
+        username: "Carlos Santana",
+        aliases: ["carlos", "carlos santana"],
+        nombreCompleto: "Carlos Santana (Coord. Sectorial Zona Norte)",
+        rol: "coord_1",
+        rolLabel: "Coordinador Sectorial",
+        cedula: "001-0987654-3",
+        password: "1234",
+        intentosFallidos: 0,
+        bloqueado: false,
+        primerLogin: false
+      },
+      {
+        id: "u_rosa",
+        username: "Rosa Gomez",
+        aliases: ["rosa", "rosa gomez"],
+        nombreCompleto: "Rosa Gómez (Coord. Sectorial Zona Sur)",
+        rol: "coord_2",
+        rolLabel: "Coordinadora Sectorial",
+        cedula: "001-8765432-1",
+        password: "1234",
+        intentosFallidos: 0,
+        bloqueado: false,
+        primerLogin: false
+      },
+      {
+        id: "u_roberto",
+        username: "Roberto Almonte",
+        aliases: ["roberto", "roberto almonte"],
+        nombreCompleto: "Roberto Almonte (Coord. Sectorial Zona Este)",
+        rol: "coord_3",
+        rolLabel: "Coordinador Sectorial (Admin)",
+        cedula: "001-7654321-0",
+        password: "1234",
+        intentosFallidos: 0,
+        bloqueado: false,
+        primerLogin: false,
+        esAdmin: true
+      },
+      {
+        id: "u_juan",
+        username: "Juan Perez",
+        aliases: ["juan", "juan perez"],
+        nombreCompleto: "Juan Pérez (Coord. Equipo Zona Este)",
+        rol: "coord_4",
+        rolLabel: "Coordinador de Equipo",
+        cedula: "001-3456789-0",
+        password: "1234",
+        intentosFallidos: 0,
+        bloqueado: false,
+        primerLogin: false
+      },
+      {
+        id: "u_carmen",
+        username: "Carmen Delgado",
+        aliases: ["carmen", "carmen delgado"],
+        nombreCompleto: "Carmen Delgado (Coord. Equipo Zona Norte)",
+        rol: "coord_5",
+        rolLabel: "Coordinadora de Equipo",
+        cedula: "001-4567891-2",
+        password: "1234",
+        intentosFallidos: 0,
+        bloqueado: false,
+        primerLogin: false
+      },
+      {
+        id: "u_luis",
+        username: "Luis Morales",
+        aliases: ["luis", "luis morales"],
+        nombreCompleto: "Luis Morales (Coord. Equipo Zona Sur)",
+        rol: "coord_6",
+        rolLabel: "Coordinador de Equipo",
+        cedula: "001-5678912-3",
+        password: "1234",
+        intentosFallidos: 0,
+        bloqueado: false,
+        primerLogin: false
+      }
     ];
 
     let usuarios = JSON.parse(localStorage.getItem("padron_usuarios_v2")) || usuariosDefault;
-    // Migrar perfil legado "Alcaldesa" / "u_alcaldesa" -> "u_directora" (Directora Ejecutiva)
-    const legacyIdx = usuarios.findIndex(u => u.id === "u_alcaldesa" || u.username === "Alcaldesa" || (u.cedula === "001-4567890-2" && u.id !== "u_directora"));
-    if (legacyIdx !== -1) {
-      const defDir = usuariosDefault.find(d => d.id === "u_directora");
-      usuarios[legacyIdx] = { ...usuarios[legacyIdx], ...defDir, password: usuarios[legacyIdx].password || defDir.password };
-      usuarios = usuarios.filter((u, i) => !(u.id === "u_directora" && i !== legacyIdx));
-    }
-    // Sincronizar perfiles principales y asignar clave provisional 12345678 si no ha sido cambiada por el usuario
+    // Sincronizar perfiles principales y asegurar contraseña 1234 en Demo
     usuariosDefault.forEach(defUser => {
       const idx = usuarios.findIndex(u => u.id === defUser.id);
       if (idx === -1) {
@@ -1502,28 +1667,57 @@
         usuarios[idx].username = defUser.username;
         usuarios[idx].nombreCompleto = defUser.nombreCompleto;
         usuarios[idx].aliases = defUser.aliases;
+        usuarios[idx].rol = defUser.rol;
         usuarios[idx].rolLabel = defUser.rolLabel;
-        if (!usuarios[idx].passwordModificada) {
-          usuarios[idx].password = "12345678";
-          usuarios[idx].primerLogin = true;
-          usuarios[idx].intentosFallidos = 0;
-          usuarios[idx].bloqueado = false;
-        }
+        usuarios[idx].password = "1234";
+        usuarios[idx].intentosFallidos = 0;
+        usuarios[idx].bloqueado = false;
+        if (defUser.esAdmin) usuarios[idx].esAdmin = true;
       }
     });
-    // Purgar cuentas demo eliminadas si persisten en cache
-    usuarios = usuarios.filter(u => !["u_coord1", "u_coord2", "u_coord3"].includes(u.id) && !["coord_1", "coord_2", "coord_3"].includes(u.rol));
     localStorage.setItem("padron_usuarios_v2", JSON.stringify(usuarios));
     let bitacoraAccesos = JSON.parse(localStorage.getItem("padron_bitacora_v2")) || [];
     let usuarioAutenticado = null;
     let rolActual = null;
 
-    const datosIniciales = [];
+    const datosIniciales = [
+      { id: 1, folio: "AF-001", cedula: "001-0123456-1", nombre: "Manuel Alejandro Peña", telefono: "809-555-1001", centroDireccion: "Escuela República de Panamá", mesaElectoral: "Mesa 0012", coordId: "coord_1", mes: "Feb", fecha: "12/02/2026" },
+      { id: 2, folio: "AF-002", cedula: "001-0234567-2", nombre: "Yomaira Mercedes Díaz", telefono: "809-555-1002", centroDireccion: "Liceo Unión Panamericana", mesaElectoral: "Mesa 0045", coordId: "coord_1", mes: "Feb", fecha: "18/02/2026" },
+      { id: 3, folio: "AF-003", cedula: "001-0345678-3", nombre: "Francisco Alberto Taveras", telefono: "809-555-1003", centroDireccion: "Colegio San Gabriel Arcángel", mesaElectoral: "Mesa 0089", coordId: "coord_1", mes: "Mar", fecha: "03/03/2026" },
+      { id: 4, folio: "AF-004", cedula: "001-0456789-4", nombre: "Ana Belkis Rosario", telefono: "809-555-1004", centroDireccion: "Escuela Fidel Ferrer", mesaElectoral: "Mesa 0110", coordId: "coord_1", mes: "Mar", fecha: "15/03/2026" },
+      { id: 5, folio: "AF-005", cedula: "001-0567890-5", nombre: "José Ernesto Paulino", telefono: "809-555-1005", centroDireccion: "Club San Carlos", mesaElectoral: "Mesa 0022", coordId: "coord_1", mes: "Abr", fecha: "05/04/2026" },
+      { id: 6, folio: "AF-006", cedula: "001-0678901-6", nombre: "Milagros Antonia Cruz", telefono: "809-555-1006", centroDireccion: "Escuela República de Panamá", mesaElectoral: "Mesa 0012", coordId: "coord_5", mes: "May", fecha: "10/05/2026" },
+      { id: 7, folio: "AF-007", cedula: "001-0789012-7", nombre: "Rafael Darío Jiménez", telefono: "809-555-1007", centroDireccion: "Liceo Unión Panamericana", mesaElectoral: "Mesa 0045", coordId: "coord_5", mes: "May", fecha: "22/05/2026" },
+      { id: 8, folio: "AF-008", cedula: "001-0890123-8", nombre: "Gisela Margarita Suero", telefono: "809-555-1008", centroDireccion: "Escuela Fidel Ferrer", mesaElectoral: "Mesa 0110", coordId: "coord_5", mes: "Jun", fecha: "02/06/2026" },
+      { id: 9, folio: "AF-009", cedula: "001-0901234-9", nombre: "Domingo Antonio Castillo", telefono: "809-555-1009", centroDireccion: "Club San Carlos", mesaElectoral: "Mesa 0022", coordId: "coord_5", mes: "Jun", fecha: "11/06/2026" },
+      { id: 10, folio: "AF-010", cedula: "001-1012345-0", nombre: "Juana Altagracia Brito", telefono: "809-555-1010", centroDireccion: "Escuela República de Panamá", mesaElectoral: "Mesa 0014", coordId: "coord_5", mes: "Jun", fecha: "16/06/2026" },
+      { id: 11, folio: "AF-011", cedula: "001-1123456-1", nombre: "Pedro Pablo Henríquez", telefono: "809-555-2001", centroDireccion: "Escuela Primaria Honduras", mesaElectoral: "Mesa 0031", coordId: "coord_2", mes: "Feb", fecha: "14/02/2026" },
+      { id: 12, folio: "AF-012", cedula: "001-1234567-2", nombre: "Carmen Ramona Ventura", telefono: "809-555-2002", centroDireccion: "Liceo Benito Juárez", mesaElectoral: "Mesa 0068", coordId: "coord_2", mes: "Mar", fecha: "08/03/2026" },
+      { id: 13, folio: "AF-013", cedula: "001-1345678-3", nombre: "Félix María Sánchez", telefono: "809-555-2003", centroDireccion: "Colegio Santo Domingo Savio", mesaElectoral: "Mesa 0095", coordId: "coord_2", mes: "Mar", fecha: "21/03/2026" },
+      { id: 14, folio: "AF-014", cedula: "001-1456789-4", nombre: "Luisa Esperanza Marte", telefono: "809-555-2004", centroDireccion: "Escuela Ercilia Pepín", mesaElectoral: "Mesa 0124", coordId: "coord_2", mes: "Abr", fecha: "12/04/2026" },
+      { id: 15, folio: "AF-015", cedula: "001-1567890-5", nombre: "Andrés Julio Tejeda", telefono: "809-555-2005", centroDireccion: "Club Mauricio Báez", mesaElectoral: "Mesa 0053", coordId: "coord_2", mes: "Abr", fecha: "27/04/2026" },
+      { id: 16, folio: "AF-016", cedula: "001-1678901-6", nombre: "Clara Inés Encarnación", telefono: "809-555-2006", centroDireccion: "Escuela Primaria Honduras", mesaElectoral: "Mesa 0031", coordId: "coord_6", mes: "May", fecha: "07/05/2026" },
+      { id: 17, folio: "AF-017", cedula: "001-1789012-7", nombre: "Víctor Manuel Cedeño", telefono: "809-555-2007", centroDireccion: "Liceo Benito Juárez", mesaElectoral: "Mesa 0068", coordId: "coord_6", mes: "May", fecha: "19/05/2026" },
+      { id: 18, folio: "AF-018", cedula: "001-1890123-8", nombre: "Patricia Isabel Núñez", telefono: "809-555-2008", centroDireccion: "Colegio Santo Domingo Savio", mesaElectoral: "Mesa 0095", coordId: "coord_6", mes: "Jun", fecha: "04/06/2026" },
+      { id: 19, folio: "AF-019", cedula: "001-1901234-9", nombre: "Ramón Emilio Vargas", telefono: "809-555-2009", centroDireccion: "Escuela Ercilia Pepín", mesaElectoral: "Mesa 0124", coordId: "coord_6", mes: "Jun", fecha: "09/06/2026" },
+      { id: 20, folio: "AF-020", cedula: "001-2012345-0", nombre: "Sonia Patricia Guzmán", telefono: "809-555-2010", centroDireccion: "Club Mauricio Báez", mesaElectoral: "Mesa 0053", coordId: "coord_6", mes: "Jun", fecha: "14/06/2026" },
+      { id: 21, folio: "AF-021", cedula: "001-2123456-1", nombre: "Héctor Bienvenido Mejia", telefono: "809-555-3001", centroDireccion: "Politécnico María de la Altagracia", mesaElectoral: "Mesa 0018", coordId: "coord_3", mes: "Feb", fecha: "20/02/2026" },
+      { id: 22, folio: "AF-022", cedula: "001-2234567-2", nombre: "Yessica María Rondón", telefono: "809-555-3002", centroDireccion: "Liceo Ramón Emilio Jiménez", mesaElectoral: "Mesa 0072", coordId: "coord_3", mes: "Mar", fecha: "11/03/2026" },
+      { id: 23, folio: "AF-023", cedula: "001-2345678-3", nombre: "Cristian David Abreu", telefono: "809-555-3003", centroDireccion: "Escuela República de Colombia", mesaElectoral: "Mesa 0105", coordId: "coord_3", mes: "Abr", fecha: "02/04/2026" },
+      { id: 24, folio: "AF-024", cedula: "001-2456789-4", nombre: "Dilenia Altagracia Lorenzo", telefono: "809-555-3004", centroDireccion: "Club Los Mina", mesaElectoral: "Mesa 0039", coordId: "coord_3", mes: "Abr", fecha: "20/04/2026" },
+      { id: 25, folio: "AF-025", cedula: "001-2567890-5", nombre: "Marcos Antonio Batista", telefono: "809-555-3005", centroDireccion: "Politécnico María de la Altagracia", mesaElectoral: "Mesa 0018", coordId: "coord_4", mes: "May", fecha: "04/05/2026" },
+      { id: 26, folio: "AF-026", cedula: "001-2678901-6", nombre: "Evelyn Carolina Severino", telefono: "809-555-3006", centroDireccion: "Liceo Ramón Emilio Jiménez", mesaElectoral: "Mesa 0072", coordId: "coord_4", mes: "May", fecha: "16/05/2026" },
+      { id: 27, folio: "AF-027", cedula: "001-2789012-7", nombre: "José Luis Villalona", telefono: "809-555-3007", centroDireccion: "Escuela República de Colombia", mesaElectoral: "Mesa 0105", coordId: "coord_4", mes: "May", fecha: "29/05/2026" },
+      { id: 28, folio: "AF-028", cedula: "001-2890123-8", nombre: "Fiordaliza Pérez Santos", telefono: "809-555-3008", centroDireccion: "Club Los Mina", mesaElectoral: "Mesa 0039", coordId: "coord_4", mes: "Jun", fecha: "05/06/2026" },
+      { id: 29, folio: "AF-029", cedula: "001-2901234-9", nombre: "Edwin Alexander Matos", telefono: "809-555-3009", centroDireccion: "Politécnico María de la Altagracia", mesaElectoral: "Mesa 0020", coordId: "coord_4", mes: "Jun", fecha: "12/06/2026" },
+      { id: 30, folio: "AF-030", cedula: "001-3012345-0", nombre: "María Teresa Cuesta", telefono: "809-555-3010", centroDireccion: "Liceo Ramón Emilio Jiménez", mesaElectoral: "Mesa 0074", coordId: "coord_4", mes: "Jun", fecha: "15/06/2026" }
+    ];
 
     let datos = JSON.parse(localStorage.getItem("padron_partido_db")) || datosIniciales;
-    // Purgar afiliados demo vinculados a los coordinadores demo eliminados
-    datos = datos.filter(d => !["coord_1", "coord_2", "coord_3"].includes(d.coordId));
-    localStorage.setItem("padron_partido_db", JSON.stringify(datos));
+    if (datos.length < 30) {
+      datos = datosIniciales;
+      localStorage.setItem("padron_partido_db", JSON.stringify(datos));
+    }
     datos = datos.map(d => {
       const centroDir = d.centroDireccion || [d.centroVotacion || d.recinto, d.direccionCentro].filter(Boolean).join(" — ");
       return {
@@ -1785,6 +1979,114 @@
       mostrarErrorLogin("Cuentas Restauradas", "Se han desbloqueado todos los usuarios y restablecido sus contraseñas iniciales (últimos 4 dígitos de su cédula).");
     }
 
+    // =========================================================================
+    // GESTIÓN DE PERFIL DE USUARIO
+    // =========================================================================
+    function abrirModalEditarPerfil() {
+      if (!usuarioAutenticado) return;
+      document.getElementById("perfilNombre").value = usuarioAutenticado.nombreCompleto || usuarioAutenticado.username || "";
+      document.getElementById("perfilCedula").value = usuarioAutenticado.cedula || "";
+
+      const c = coordinadores[rolActual] || Object.values(coordinadores).find(x => x.cedula === usuarioAutenticado.cedula);
+      if (c && document.getElementById("perfilTelefono")) {
+        document.getElementById("perfilTelefono").value = c.telefono || "";
+      } else {
+        document.getElementById("perfilTelefono").value = "";
+      }
+
+      const wrapZona = document.getElementById("wrapPerfilZona");
+      const inputZona = document.getElementById("perfilZona");
+      if (c && c.zona) {
+        if (wrapZona) wrapZona.classList.remove("hidden");
+        if (inputZona) inputZona.value = c.zona;
+      } else {
+        if (wrapZona) wrapZona.classList.add("hidden");
+        if (inputZona) inputZona.value = "";
+      }
+
+      document.getElementById("perfilPassword").value = "";
+      document.getElementById("modalEditarPerfil").classList.remove("hidden");
+    }
+
+    function cerrarModalEditarPerfil() {
+      document.getElementById("modalEditarPerfil").classList.add("hidden");
+    }
+
+    async function guardarMiPerfil(e) {
+      e.preventDefault();
+      if (!usuarioAutenticado) return;
+
+      const nombre = document.getElementById("perfilNombre").value.trim();
+      const cedula = document.getElementById("perfilCedula").value.trim();
+      const telefono = document.getElementById("perfilTelefono") ? document.getElementById("perfilTelefono").value.trim() : "";
+      const zona = document.getElementById("perfilZona") ? document.getElementById("perfilZona").value.trim() : "";
+      const pass = document.getElementById("perfilPassword") ? document.getElementById("perfilPassword").value.trim() : "";
+
+      if (!nombre || !cedula) {
+        alert("El nombre y la cédula son obligatorios.");
+        return;
+      }
+
+      usuarioAutenticado.username = nombre;
+      usuarioAutenticado.nombreCompleto = nombre;
+      usuarioAutenticado.cedula = cedula;
+      if (pass) {
+        usuarioAutenticado.password = pass;
+        usuarioAutenticado.primerLogin = false;
+      }
+
+      // Actualizar en arreglo usuarios
+      const uIdx = usuarios.findIndex(u => u.id === usuarioAutenticado.id);
+      if (uIdx !== -1) {
+        usuarios[uIdx].username = nombre;
+        usuarios[uIdx].nombreCompleto = nombre;
+        usuarios[uIdx].cedula = cedula;
+        if (pass) usuarios[uIdx].password = pass;
+      }
+      localStorage.setItem("padron_usuarios_v2", JSON.stringify(usuarios));
+
+      // Si tiene coordinador asociado
+      const coordId = coordinadores[rolActual] ? rolActual : (Object.values(coordinadores).find(x => x.cedula === cedula) || {}).id;
+      if (coordId && coordinadores[coordId]) {
+        coordinadores[coordId].nombre = nombre;
+        coordinadores[coordId].cedula = cedula;
+        if (telefono) coordinadores[coordId].telefono = telefono;
+        if (zona) coordinadores[coordId].zona = zona;
+        guardarCoordinadoresDB();
+      }
+
+      if (modoConectado) {
+        try {
+          await fetch(`${API_BASE}/auth.php`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "update_profile",
+              userId: usuarioAutenticado.id,
+              nombre,
+              cedula,
+              telefono,
+              zona,
+              password: pass,
+              coordId: coordId || null
+            })
+          });
+        } catch (err) {
+          console.error("Error sincronizando perfil con servidor:", err);
+        }
+      }
+
+      document.getElementById("headerUserName").innerText = nombre;
+      document.getElementById("headerUserMeta").innerText = `Cédula: ${cedula}`;
+      const lblNombre = document.getElementById("roleUserName");
+      if (lblNombre) lblNombre.innerText = zona ? `${nombre} (${zona})` : nombre;
+
+      registrarEventoBitacora(usuarioAutenticado.username, usuarioAutenticado.rolLabel, `Modificó sus datos de perfil personal`);
+      cerrarModalEditarPerfil();
+      actualizarTodoElSistema();
+      alert("¡Perfil de usuario actualizado exitosamente!");
+    }
+
     function abrirModalCambiarPass(esPrimerInicio) {
       const banner = document.getElementById("bannerPrimerInicio");
       if (esPrimerInicio) {
@@ -1923,8 +2225,8 @@
     }
 
     function editarCoordinador(coordId) {
-      if (!tieneControlTotal() && !esAltaDireccion()) {
-        alert("Solo la Alta Dirección puede editar a otros coordinadores.");
+      if (!tieneControlTotal() && !esAltaDireccion() && coordId !== rolActual) {
+        alert("Solo la Alta Dirección puede modificar a otros coordinadores.");
         return;
       }
       const c = coordinadores[coordId];
@@ -1951,7 +2253,8 @@
 
     async function guardarCoordinador(e) {
       e.preventDefault();
-      if (!tieneControlTotal() && !esCoordinadorSectorial() && !esAltaDireccion()) return;
+      const idExistente = document.getElementById("coordFormId").value;
+      if (!tieneControlTotal() && !esCoordinadorSectorial() && !esAltaDireccion() && idExistente !== rolActual) return;
 
       const idExistente = document.getElementById("coordFormId").value;
       const nombre = document.getElementById("coordFormNombre").value.trim();
@@ -2338,7 +2641,10 @@
     });
 
     function cambiarVista(vista) {
-      if ((vista === "asistencia" || vista === "comparador" || vista === "seguridad" || vista === "dashboard" || vista === "misionVision") && !tieneControlTotal()) {
+      if (vista === "seguridad" && !tieneControlTotal()) {
+        return;
+      }
+      if ((vista === "asistencia" || vista === "comparador" || vista === "dashboard" || vista === "misionVision") && !tieneControlTotal() && !esCoordinadorSectorial()) {
         return;
       }
       const vistas = {
@@ -2456,6 +2762,41 @@
       document.getElementById("kpiTotalCoordinadores").innerText = stats.totalCoordinadores;
       document.getElementById("kpiPromedioCoord").innerText = stats.promedio;
 
+      // Renderizar tabla en vivo de afiliados en Dashboard
+      const tbodyDash = document.getElementById("tablaDashboardAfiliados");
+      const badgeTotalDash = document.getElementById("badgeDashboardTotalAfiliados");
+      if (badgeTotalDash) {
+        badgeTotalDash.innerText = `${stats.totalGeneral} Afiliados Registrados`;
+      }
+      if (tbodyDash) {
+        const esSoloCoord = !tieneControlTotal() && rolActual && rolActual.startsWith("coord_") && !esCoordinadorSectorial();
+        const datosMostrar = esSoloCoord
+          ? datos.filter(d => d.coordId === rolActual)
+          : datos;
+
+        if (datosMostrar.length === 0) {
+          tbodyDash.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-slate-400 font-semibold">No hay afiliados registrados en esta vista.</td></tr>`;
+        } else {
+          tbodyDash.innerHTML = datosMostrar.map((d, i) => {
+            const c = coordinadores[d.coordId] || { nombre: "Sin Asignar", zona: "" };
+            const cenDir = d.centroDireccion || d.centroVotacion || d.recinto || "---";
+            const bgRow = i % 2 === 0 ? "bg-white" : "bg-slate-50/50";
+            return `
+              <tr class="${bgRow} hover:bg-indigo-50/50 transition">
+                <td class="p-3 font-black text-slate-500">${i + 1}.</td>
+                <td class="p-3 font-mono font-bold text-indigo-700">${d.folio || ('AF-' + String(d.id).padStart(3, '0'))}</td>
+                <td class="p-3 font-bold text-slate-900">${d.nombre}</td>
+                <td class="p-3 font-mono text-slate-600">${d.cedula}</td>
+                <td class="p-3 text-slate-600">${d.telefono || '---'}</td>
+                <td class="p-3 text-slate-700 font-medium">${cenDir}</td>
+                <td class="p-3 text-slate-700 font-mono">${d.mesaElectoral || '---'}</td>
+                <td class="p-3 font-semibold text-indigo-900">${c.nombre} <span class="text-[10px] text-slate-500 font-normal">(${c.zona})</span></td>
+              </tr>
+            `;
+          }).join("");
+        }
+      }
+
       if (stats.mayor) {
         document.getElementById("kpiMayorNombre").innerText = stats.mayor.nombre;
         document.getElementById("kpiMayorDetalle").innerText = `${stats.mayor.cantidad} afiliados (${stats.mayor.porcentaje}%)`;
@@ -2481,16 +2822,15 @@
           ? "bg-amber-500"
           : "bg-rose-500";
 
-        const botonesCoord = tieneControlTotal() ? `
+        const puedeEditar = tieneControlTotal() || c.id === rolActual;
+        const botonesCoord = puedeEditar ? `
           <div class="flex justify-between items-center gap-1.5 pt-2 border-t border-slate-200/70">
-            <span class="text-[11px] font-bold text-indigo-700"><i class="fa-solid fa-clipboard-list mr-1"></i>Clic para ver formulario</span>
+            <span class="text-[11px] font-bold text-indigo-700"><i class="fa-solid fa-clipboard-list mr-1"></i>Clic para ver miembros</span>
             <div class="flex gap-1.5">
               <button onclick="event.stopPropagation(); editarCoordinador('${c.id}')" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 hover:bg-amber-200 transition" title="Editar Coordinador">
                 <i class="fa-solid fa-pen"></i> Editar
               </button>
-              <button onclick="event.stopPropagation(); eliminarCoordinador('${c.id}')" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 hover:bg-rose-200 transition" title="Eliminar Coordinador">
-                <i class="fa-solid fa-trash"></i>
-              </button>
+              ${tieneControlTotal() ? `<button onclick="event.stopPropagation(); eliminarCoordinador('${c.id}')" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 hover:bg-rose-200 transition" title="Eliminar Coordinador"><i class="fa-solid fa-trash"></i></button>` : ''}
             </div>
           </div>
         ` : `<div class="pt-2 border-t border-slate-200/70 text-[11px] font-bold text-indigo-700"><i class="fa-solid fa-clipboard-list mr-1"></i>Clic para ver miembros</div>`;
@@ -2897,9 +3237,13 @@
       const telefono = document.getElementById("formTelefono").value.trim();
       const centroDireccion = document.getElementById("formCentroDireccion").value.trim();
       const mesaElectoral = document.getElementById("formMesaElectoral").value.trim();
-      const coordId = (!tieneControlTotal() && rolActual && rolActual.startsWith("coord_"))
-        ? rolActual
-        : document.getElementById("formCoordinador").value;
+      let coordId = document.getElementById("formCoordinador") ? document.getElementById("formCoordinador").value : "";
+      if (!coordId && rolActual && rolActual.startsWith("coord_")) {
+        coordId = rolActual;
+      }
+      if (!tieneControlTotal() && esCoordinadorOperativo()) {
+        coordId = rolActual;
+      }
       const fechaISO = document.getElementById("formFecha").value || obtenerFechaHoyISO();
       const [fAnio, fMes, fDia] = fechaISO.split("-");
       const mesesCortos = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
