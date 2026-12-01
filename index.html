@@ -1336,6 +1336,13 @@
         <button onclick="cerrarModalEditarPerfil()" class="text-indigo-300 hover:text-white text-2xl font-bold leading-none">&times;</button>
       </div>
       <form onsubmit="guardarMiPerfil(event)" class="p-6 space-y-4 text-sm">
+        <div class="flex items-center gap-3 p-3 rounded-2xl bg-indigo-50 border border-indigo-200">
+          <div class="w-11 h-11 rounded-xl bg-indigo-900 text-amber-400 flex items-center justify-center text-lg shrink-0"><i class="fa-solid fa-user-gear"></i></div>
+          <div class="min-w-0">
+            <p id="perfilResumenRol" class="font-extrabold text-indigo-950 text-sm truncate">---</p>
+            <p id="perfilResumenAcceso" class="text-[11px] text-slate-600">Último acceso: ---</p>
+          </div>
+        </div>
         <div>
           <label class="block font-bold text-slate-700 mb-1">Nombre Completo *</label>
           <input type="text" id="perfilNombre" required class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-600 focus:outline-none font-medium">
@@ -1352,10 +1359,18 @@
           <label class="block font-bold text-slate-700 mb-1">Zona / Demarcación Asignada</label>
           <input type="text" id="perfilZona" placeholder="Ej: Zona Este" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-600 focus:outline-none font-medium">
         </div>
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">Nueva Contraseña (Opcional)</label>
-          <input type="password" id="perfilPassword" placeholder="Dejar en blanco para conservar la actual" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-600 focus:outline-none font-medium">
-          <p class="text-[11px] text-slate-500 mt-1">Solo llene este campo si desea actualizar su contraseña de acceso.</p>
+        <div class="rounded-2xl border border-amber-200 bg-amber-50/60 p-3.5 space-y-3">
+          <p class="text-xs font-extrabold text-amber-900 uppercase tracking-wide"><i class="fa-solid fa-key mr-1"></i> Actualizar Contraseña (opcional)</p>
+          <div class="relative">
+            <input type="password" id="perfilPassActual" autocomplete="current-password" placeholder="Contraseña actual" class="w-full p-3 pr-10 border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-indigo-600 focus:outline-none font-medium">
+            <button type="button" onclick="toggleVerPassword('perfilPassActual', 'iconEyePerfilActual')" class="absolute right-3 top-3 text-slate-400 hover:text-indigo-600"><i id="iconEyePerfilActual" class="fa-solid fa-eye"></i></button>
+          </div>
+          <div class="relative">
+            <input type="password" id="perfilPassword" autocomplete="new-password" placeholder="Nueva contraseña (mínimo 4 caracteres)" class="w-full p-3 pr-10 border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-indigo-600 focus:outline-none font-medium">
+            <button type="button" onclick="toggleVerPassword('perfilPassword', 'iconEyePerfilNueva')" class="absolute right-3 top-3 text-slate-400 hover:text-indigo-600"><i id="iconEyePerfilNueva" class="fa-solid fa-eye"></i></button>
+          </div>
+          <input type="password" id="perfilPassConfirmar" autocomplete="new-password" placeholder="Confirmar nueva contraseña" class="w-full p-3 border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-indigo-600 focus:outline-none font-medium">
+          <p class="text-[11px] text-slate-600">Deje estos tres campos en blanco si solo desea editar sus datos personales.</p>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-200">
           <button type="button" onclick="volverAlInicio()" class="btn-modern bg-slate-200 hover:bg-slate-300 text-slate-700 !py-2.5 !px-4 !text-xs font-bold">
@@ -1897,6 +1912,10 @@
       }
 
       document.getElementById("perfilPassword").value = "";
+      document.getElementById("perfilPassActual").value = "";
+      document.getElementById("perfilPassConfirmar").value = "";
+      document.getElementById("perfilResumenRol").innerText = `${usuarioAutenticado.rolLabel || "Usuario"} · ${usuarioAutenticado.username || ""}`;
+      document.getElementById("perfilResumenAcceso").innerText = `Último acceso: ${usuarioAutenticado.ultimoAcceso || "Primer ingreso"}`;
       document.getElementById("modalEditarPerfil").classList.remove("hidden");
     }
 
@@ -1913,10 +1932,57 @@
       const telefono = document.getElementById("perfilTelefono") ? document.getElementById("perfilTelefono").value.trim() : "";
       const zona = document.getElementById("perfilZona") ? document.getElementById("perfilZona").value.trim() : "";
       const pass = document.getElementById("perfilPassword") ? document.getElementById("perfilPassword").value.trim() : "";
+      const passActual = document.getElementById("perfilPassActual") ? document.getElementById("perfilPassActual").value.trim() : "";
+      const passConfirm = document.getElementById("perfilPassConfirmar") ? document.getElementById("perfilPassConfirmar").value.trim() : "";
 
       if (!nombre || !cedula) {
         alert("El nombre y la cédula son obligatorios.");
         return;
+      }
+
+      const normCed = (c) => (c || "").replace(/[^0-9a-zA-Z]/g, "").toLowerCase();
+      const otroConMismaCedula = usuarios.find(u => u.id !== usuarioAutenticado.id && normCed(u.cedula) === normCed(cedula));
+      if (otroConMismaCedula) {
+        alert(`⚠️ Esa cédula ya pertenece a otro usuario del sistema (${otroConMismaCedula.username}). No se permiten duplicados.`);
+        return;
+      }
+
+      if (pass || passActual || passConfirm) {
+        if (!passActual) { alert("Para cambiar su contraseña debe escribir su contraseña actual."); return; }
+        if (pass.length < 4) { alert("La nueva contraseña debe tener al menos 4 caracteres."); return; }
+        if (pass !== passConfirm) { alert("La nueva contraseña y su confirmación no coinciden."); return; }
+        if (pass === passActual) { alert("La nueva contraseña debe ser diferente a la actual."); return; }
+        if (!modoConectado) {
+          const uLocal = usuarios.find(u => u.id === usuarioAutenticado.id);
+          if (!uLocal || uLocal.password !== passActual) { alert("La contraseña actual es incorrecta."); return; }
+        }
+      }
+
+      if (modoConectado) {
+        const coordIdPre = coordinadores[rolActual] ? rolActual : (Object.values(coordinadores).find(x => x.cedula === cedula) || {}).id;
+        try {
+          const res = await fetch(`${API_BASE}/auth.php`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "update_profile",
+              userId: usuarioAutenticado.id,
+              nombre, cedula, telefono, zona,
+              currentPassword: passActual,
+              password: pass,
+              coordId: coordIdPre || null
+            })
+          });
+          const json = await res.json();
+          if (!res.ok || !json.success) {
+            alert("⚠️ " + (json.error || "No se pudo guardar el perfil en el servidor."));
+            return;
+          }
+        } catch (err) {
+          console.error("Error sincronizando perfil con servidor:", err);
+          alert("Error de conexión al guardar el perfil en el servidor.");
+          return;
+        }
       }
 
       const cedulaDigits = cedula.replace(/\D/g, "");
@@ -1953,43 +2019,15 @@
         guardarCoordinadoresDB();
       }
 
-      if (modoConectado) {
-        try {
-          const res = await fetch(`${API_BASE}/auth.php`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              action: "update_profile",
-              userId: usuarioAutenticado.id,
-              nombre,
-              cedula,
-              telefono,
-              zona,
-              password: pass,
-              coordId: coordId || null
-            })
-          });
-          const json = await res.json();
-          if (!res.ok || !json.success) {
-            alert("No se pudo guardar en el servidor: " + (json.error || "Error desconocido"));
-            return;
-          }
-        } catch (err) {
-          console.error("Error sincronizando perfil con servidor:", err);
-          alert("Error de conexión al guardar el perfil en el servidor.");
-          return;
-        }
-      }
-
       document.getElementById("headerUserName").innerText = nombre;
       document.getElementById("headerUserMeta").innerText = `Cédula: ${cedula}`;
       const lblNombre = document.getElementById("roleUserName");
       if (lblNombre) lblNombre.innerText = zona ? `${nombre} (${zona})` : nombre;
 
-      registrarEventoBitacora(usuarioAutenticado.username, usuarioAutenticado.rolLabel, `Modificó sus datos de perfil personal`);
+      registrarEventoBitacora(usuarioAutenticado.username, usuarioAutenticado.rolLabel, pass ? `Modificó su perfil y actualizó su contraseña` : `Modificó sus datos de perfil personal`);
       cerrarModalEditarPerfil();
       actualizarTodoElSistema();
-      alert("¡Perfil de usuario actualizado exitosamente!");
+      alert(pass ? "¡Perfil y contraseña actualizados exitosamente!" : "¡Perfil de usuario actualizado exitosamente!");
     }
 
     function abrirModalCambiarPass(esPrimerInicio) {

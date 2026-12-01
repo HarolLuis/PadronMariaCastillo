@@ -143,9 +143,31 @@ if ($action === 'update_profile') {
         jsonResponse(['success' => false, 'error' => 'Nombre y cédula son obligatorios.'], 400);
     }
 
-    $stmtGetU = $db->prepare("SELECT rol, aliases FROM usuarios WHERE id = ?");
+    $stmtGetU = $db->prepare("SELECT rol, aliases, password FROM usuarios WHERE id = ?");
     $stmtGetU->execute([$userId]);
     $rowU = $stmtGetU->fetch();
+    if (!$rowU) {
+        jsonResponse(['success' => false, 'error' => 'Usuario no encontrado.'], 404);
+    }
+
+    // Control de duplicidad de cédula contra otros usuarios
+    $cedulaNormPerfil = strtolower(preg_replace('/[^0-9a-zA-Z]/', '', $cedula));
+    $stmtDupU = $db->prepare("SELECT id, username, cedula FROM usuarios WHERE id <> ?");
+    $stmtDupU->execute([$userId]);
+    foreach ($stmtDupU->fetchAll() as $otro) {
+        if (!empty($otro['cedula']) && strtolower(preg_replace('/[^0-9a-zA-Z]/', '', $otro['cedula'])) === $cedulaNormPerfil) {
+            jsonResponse(['success' => false, 'error' => 'Esa cédula ya pertenece a otro usuario (' . $otro['username'] . ').'], 409);
+        }
+    }
+
+    // Para cambiar la contraseña se exige la contraseña actual
+    if (!empty($newPass)) {
+        $currentPass = trim($input['currentPassword'] ?? '');
+        $okActual = ($rowU['password'] === $currentPass) || password_verify($currentPass, $rowU['password']);
+        if (!$okActual) {
+            jsonResponse(['success' => false, 'error' => 'La contraseña actual es incorrecta.'], 403);
+        }
+    }
     $existingAliases = $rowU ? (json_decode($rowU['aliases'] ?? '[]', true) ?: []) : [];
     $cedulaDigits = preg_replace('/[^0-9]/', '', $cedula);
     $newAliases = array_values(array_unique(array_filter(array_merge(
