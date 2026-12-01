@@ -473,7 +473,7 @@
               <div class="border-t border-indigo-800/80 my-1 pt-1">
                 <button type="button" onclick="abrirModalEditarPerfil(); toggleNavMenu(false);" class="w-full flex items-center gap-3 px-3.5 py-2.5 text-left text-sm font-bold rounded-xl transition text-white hover:bg-indigo-800">
                   <i class="fa-solid fa-user-gear w-5 text-center text-amber-400"></i>
-                  <span>Mi Perfil de Usuario</span>
+                  <span>Editar perfil</span>
                 </button>
               </div>
 
@@ -488,7 +488,7 @@
           </div>
 
           <!-- Usuario Autenticado -->
-          <div onclick="abrirModalEditarPerfil()" class="flex items-center gap-2 sm:gap-3 bg-indigo-900/90 hover:bg-indigo-800 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-2xl border border-indigo-700 cursor-pointer transition shadow-xs" title="Clic para editar mi perfil">
+          <div onclick="abrirModalEditarPerfil()" class="flex items-center gap-2 sm:gap-3 bg-indigo-900/90 hover:bg-indigo-800 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-2xl border border-indigo-700 cursor-pointer transition shadow-xs" title="Clic para editar perfil">
             <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-amber-400 text-indigo-950 flex items-center justify-center font-black text-xs sm:text-sm shrink-0">
               <i id="headerUserIcon" class="fa-solid fa-user-gear"></i>
             </div>
@@ -1326,12 +1326,12 @@
     </div>
   </div>
 
-  <!-- MODAL: MI PERFIL DE USUARIO -->
+  <!-- MODAL: EDITAR PERFIL -->
   <div id="modalEditarPerfil" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
     <div class="bg-white text-slate-800 rounded-3xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
       <div class="bg-indigo-950 text-white px-6 py-4 flex justify-between items-center">
         <h4 class="text-base font-extrabold flex items-center gap-2">
-          <i class="fa-solid fa-user-gear text-amber-400"></i> Mi Perfil de Usuario
+          <i class="fa-solid fa-user-gear text-amber-400"></i> Editar perfil
         </h4>
         <button onclick="cerrarModalEditarPerfil()" class="text-indigo-300 hover:text-white text-2xl font-bold leading-none">&times;</button>
       </div>
