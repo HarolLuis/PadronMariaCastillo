@@ -2255,8 +2255,6 @@
       e.preventDefault();
       const idExistente = document.getElementById("coordFormId").value;
       if (!tieneControlTotal() && !esCoordinadorSectorial() && !esAltaDireccion() && idExistente !== rolActual) return;
-
-      const idExistente = document.getElementById("coordFormId").value;
       const nombre = document.getElementById("coordFormNombre").value.trim();
       const zona = document.getElementById("coordFormZona").value.trim();
       const cedula = document.getElementById("coordFormCedula").value.trim();
