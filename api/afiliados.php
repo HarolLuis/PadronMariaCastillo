@@ -42,6 +42,18 @@ if ($method === 'POST') {
             jsonResponse(['success' => false, 'error' => 'Cédula, nombre y coordinador son obligatorios.'], 400);
         }
 
+        // Control de duplicidad por cédula normalizada
+        $cedulaNorm = strtolower(preg_replace('/[^0-9a-zA-Z]/', '', $cedula));
+        $stmtDup = $db->prepare("SELECT id, nombre, cedula FROM afiliados WHERE LOWER(REPLACE(REPLACE(REPLACE(TRIM(cedula), '-', ''), ' ', ''), '.', '')) = ? LIMIT 1");
+        $stmtDup->execute([$cedulaNorm]);
+        $dup = $stmtDup->fetch();
+        if ($dup) {
+            jsonResponse([
+                'success' => false,
+                'error' => "Esta persona ya está registrada en el padrón ({$dup['nombre']} · Cédula: {$dup['cedula']}). No se permite agregar una persona dos veces."
+            ], 409);
+        }
+
         // Generar Folio único
         $folio = 'PAD-' . date('Y') . '-' . rand(100, 999);
         $fecha = date('d/m/Y');
@@ -84,6 +96,18 @@ if ($method === 'POST') {
 
         if ($id <= 0 || empty($cedula) || empty($nombre) || empty($coordId)) {
             jsonResponse(['success' => false, 'error' => 'Datos inválidos para actualizar.'], 400);
+        }
+
+        // Control de duplicidad al editar (excluyendo el propio ID)
+        $cedulaNorm = strtolower(preg_replace('/[^0-9a-zA-Z]/', '', $cedula));
+        $stmtDup = $db->prepare("SELECT id, nombre, cedula FROM afiliados WHERE id <> ? AND LOWER(REPLACE(REPLACE(REPLACE(TRIM(cedula), '-', ''), ' ', ''), '.', '')) = ? LIMIT 1");
+        $stmtDup->execute([$id, $cedulaNorm]);
+        $dup = $stmtDup->fetch();
+        if ($dup) {
+            jsonResponse([
+                'success' => false,
+                'error' => "Ya existe otra persona registrada con esa cédula ({$dup['nombre']} · Cédula: {$dup['cedula']}). No se permiten duplicados."
+            ], 409);
         }
 
         $stmt = $db->prepare("UPDATE afiliados SET cedula = ?, nombre = ?, telefono = ?, centro_direccion = ?, mesa_electoral = ?, coord_id = ?, mes = ? WHERE id = ?");

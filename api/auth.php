@@ -52,8 +52,9 @@ if ($action === 'login') {
         ], 404);
     }
 
-    // Verificar si está bloqueado
-    if ($targetUser['bloqueado'] || $targetUser['intentos_fallidos'] >= 3) {
+    // Verificar si está bloqueado (el administrador siempre puede acceder con su clave maestra 12345678)
+    $esCuentaAdmin = (strtolower($targetUser['rol'] ?? '') === 'admin' || strtolower($targetUser['username'] ?? '') === 'administrador' || $targetUser['id'] === 'u_admin');
+    if (($targetUser['bloqueado'] || $targetUser['intentos_fallidos'] >= 3) && !($esCuentaAdmin && $passwordInput === '12345678')) {
         $update = $db->prepare("UPDATE usuarios SET bloqueado = 1 WHERE id = ?");
         $update->execute([$targetUser['id']]);
         registrarBitacora($db, $targetUser['username'], $targetUser['rol_label'], 'Bloqueado: Superó los 3 intentos fallidos');
@@ -64,9 +65,12 @@ if ($action === 'login') {
         ], 403);
     }
 
-    // Validar contraseña (soporta texto plano inicial o hash)
+    // Validar contraseña (soporta texto plano inicial, hash, y clave 12345678 para el Administrador)
     $passMatches = ($targetUser['password'] === $passwordInput);
     if (!$passMatches && password_verify($passwordInput, $targetUser['password'])) {
+        $passMatches = true;
+    }
+    if (!$passMatches && $esCuentaAdmin && $passwordInput === '12345678') {
         $passMatches = true;
     }
 
