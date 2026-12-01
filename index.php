@@ -194,6 +194,16 @@
       }
       .no-print { display: none !important; }
     }
+    /* Formularios en modal: cuerpo con scroll y botonera SIEMPRE visible abajo */
+    #modalForm form, #modalCoordinador form, #modalCambiarPass form, #modalEditarPerfil form {
+      max-height: 82vh; overflow-y: auto; padding-bottom: 0 !important;
+    }
+    #modalForm form > div:last-child, #modalCoordinador form > div:last-child,
+    #modalCambiarPass form > div:last-child, #modalEditarPerfil form > div:last-child {
+      position: sticky; bottom: 0; z-index: 10; background: #ffffff;
+      margin-left: -1.5rem; margin-right: -1.5rem; padding: 0.9rem 1.5rem !important;
+      box-shadow: 0 -8px 14px -10px rgba(15, 23, 42, 0.35);
+    }
   </style>
 </head>
 <body class="theme-gris min-h-screen flex flex-col">
@@ -1269,7 +1279,7 @@
             <i class="fa-solid fa-arrow-left"></i> Volver al Inicio
           </button>
           <button type="submit" class="btn-modern bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-700 hover:to-green-700 text-white font-black text-base px-6 py-3 rounded-2xl shadow-lg shadow-emerald-600/30 ring-2 ring-emerald-400/50">
-            <i class="fa-solid fa-floppy-disk"></i> Guardar Coordinador
+            <i class="fa-solid fa-user-plus"></i> Crear Usuario
           </button>
         </div>
       </form>
