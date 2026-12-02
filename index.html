@@ -269,11 +269,12 @@
         <form onsubmit="procesarLogin(event)" class="space-y-4 sm:space-y-5">
           <div>
             <label class="block text-xs sm:text-sm font-bold text-slate-700 mb-1.5">
-              <i class="fa-solid fa-user text-indigo-600 mr-1.5"></i> Nombre de Usuario o Cédula
+              <i class="fa-solid fa-users text-indigo-600 mr-1.5"></i> Seleccione su Usuario
             </label>
-            <input type="text" id="loginUsername" required autocomplete="username"
-              placeholder="Ej: Directora, Administrador o Coordinador"
-              class="w-full px-4 py-3 sm:py-3.5 rounded-xl border border-slate-300 text-slate-900 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 text-base sm:text-sm font-medium transition shadow-xs">
+            <select id="loginUsername" required onchange="document.getElementById('loginPassword')?.focus()"
+              class="w-full px-4 py-3 sm:py-3.5 rounded-xl border border-slate-300 text-slate-900 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 text-base sm:text-sm font-bold transition shadow-xs cursor-pointer">
+              <option value="" disabled selected>— Seleccione su usuario —</option>
+            </select>
           </div>
 
           <div>
@@ -297,7 +298,7 @@
               <i class="fa-solid fa-shield-halved text-emerald-600"></i> Límite de seguridad: <strong>3 intentos</strong>
             </span>
             <button type="button" onclick="abrirModalRecuperarPass()" class="text-indigo-700 hover:text-indigo-900 hover:underline font-extrabold flex items-center gap-1">
-              <i class="fa-solid fa-mobile-screen-button text-indigo-600"></i> ¿Olvidó su clave? Recuperar por teléfono
+              <i class="fa-solid fa-key text-indigo-600"></i> ¿Olvidó su contraseña? Restablecer por correo o teléfono
             </button>
           </div>
 
@@ -1254,9 +1255,15 @@
             <input type="text" id="coordFormCedula" required minlength="4" placeholder="001-3344556-9" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-600 focus:outline-none">
           </div>
         </div>
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">Teléfono / WhatsApp (Opcional)</label>
-          <input type="text" id="coordFormTelefono" placeholder="809-555-0101" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-600 focus:outline-none">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Teléfono / WhatsApp (Opcional)</label>
+            <input type="text" id="coordFormTelefono" placeholder="809-555-0101" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-600 focus:outline-none">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Correo Electrónico (Opcional)</label>
+            <input type="email" id="coordFormEmail" placeholder="coordinador@correo.com" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-600 focus:outline-none">
+          </div>
         </div>
         <div class="p-3.5 rounded-2xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-950 flex items-center justify-between">
           <div>
@@ -1351,9 +1358,15 @@
           <label class="block font-bold text-slate-700 mb-1">Cédula de Identidad *</label>
           <input type="text" id="perfilCedula" required class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-600 focus:outline-none font-medium">
         </div>
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">Teléfono / WhatsApp</label>
-          <input type="text" id="perfilTelefono" placeholder="809-555-0101" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-600 focus:outline-none font-medium">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Teléfono / WhatsApp</label>
+            <input type="text" id="perfilTelefono" placeholder="809-555-0101" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-600 focus:outline-none font-medium">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Correo Electrónico</label>
+            <input type="email" id="perfilEmail" placeholder="usuario@correo.com" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-600 focus:outline-none font-medium">
+          </div>
         </div>
         <div id="wrapPerfilZona">
           <label class="block font-bold text-slate-700 mb-1">Zona / Demarcación Asignada</label>
@@ -1384,12 +1397,12 @@
     </div>
   </div>
 
-  <!-- MODAL: RECUPERAR CONTRASEÑA CON CÓDIGO DE 4 DÍGITOS AL TELÉFONO -->
+  <!-- MODAL: RECUPERAR CONTRASEÑA POR CORREO O TELÉFONO -->
   <div id="modalRecuperarClave" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-[70] hidden flex items-center justify-center p-4">
     <div class="bg-white text-slate-800 rounded-3xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
       <div class="bg-indigo-950 text-white px-6 py-4 flex justify-between items-center">
         <h4 class="text-base font-extrabold flex items-center gap-2">
-          <i class="fa-solid fa-mobile-screen-button text-amber-400"></i> Recuperar Contraseña por Teléfono
+          <i class="fa-solid fa-key text-amber-400"></i> Restablecer Contraseña
         </h4>
         <button type="button" onclick="cerrarModalRecuperarPass()" class="text-indigo-300 hover:text-white text-2xl font-bold leading-none">&times;</button>
       </div>
@@ -1397,15 +1410,33 @@
       <!-- PASO 1: SOLICITAR CÓDIGO -->
       <form id="formRecupPaso1" onsubmit="solicitarCodigoRecuperacion(event)" class="p-6 space-y-4 text-sm">
         <div class="p-3.5 rounded-2xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-950 leading-relaxed">
-          Ingrese su <strong>usuario o cédula</strong> y su <strong>número de teléfono</strong>. Le enviaremos un código de seguridad de <strong>4 dígitos</strong> para restablecer su clave.
+          Seleccione su <strong>usuario</strong> y elija si desea recibir el código de <strong>4 dígitos</strong> por <strong>correo electrónico</strong> o <strong>número telefónico</strong>.
         </div>
         <div>
-          <label class="block font-bold text-slate-700 mb-1">Usuario o Cédula *</label>
-          <input type="text" id="recupUsername" required placeholder="Ej: robert, Administrador o 001-0000000-0" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-600 focus:outline-none font-medium">
+          <label class="block font-bold text-slate-700 mb-1">Seleccione su Usuario *</label>
+          <select id="recupUsername" required class="w-full p-3 border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-indigo-600 focus:outline-none font-bold cursor-pointer">
+            <option value="" disabled selected>— Seleccione su usuario —</option>
+          </select>
         </div>
         <div>
-          <label class="block font-bold text-slate-700 mb-1">Número de Teléfono *</label>
-          <input type="tel" id="recupTelefono" required placeholder="Ej: 809-555-0101" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-600 focus:outline-none font-medium">
+          <label class="block font-bold text-slate-700 mb-1.5">Enviar código mediante *</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="btnMetodoEmail" onclick="cambiarMetodoRecuperacion('email')" class="p-2.5 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-900 font-extrabold text-xs flex items-center justify-center gap-1.5 transition">
+              <i class="fa-solid fa-envelope"></i> Correo Electrónico
+            </button>
+            <button type="button" id="btnMetodoTelefono" onclick="cambiarMetodoRecuperacion('telefono')" class="p-2.5 rounded-xl border border-slate-300 bg-slate-50 text-slate-700 font-bold text-xs flex items-center justify-center gap-1.5 transition">
+              <i class="fa-solid fa-mobile-screen-button"></i> Número Telefónico
+            </button>
+          </div>
+        </div>
+        <div>
+          <label id="lblRecupContacto" class="block font-bold text-slate-700 mb-1">Correo Electrónico *</label>
+          <input type="email" id="recupContacto" required placeholder="ejemplo@correo.com" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-600 focus:outline-none font-medium">
+        </div>
+        <div id="wrapRecupCedula" class="hidden p-3 rounded-2xl bg-amber-50 border border-amber-200 space-y-2">
+          <label class="block font-bold text-amber-950 text-xs">Verificación de Cédula (primer registro de contacto) *</label>
+          <input type="text" id="recupCedula" placeholder="001-0000000-0" class="w-full p-2.5 border border-amber-300 rounded-xl bg-white focus:ring-2 focus:ring-indigo-600 focus:outline-none font-mono text-xs">
+          <p class="text-[11px] text-amber-800">Como este usuario aún no tenía correo/teléfono guardado, confirme su cédula una sola vez para vincularlo.</p>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-200">
           <button type="button" onclick="volverAlInicio()" class="btn-modern bg-slate-200 hover:bg-slate-300 text-slate-700 !py-2.5 !px-4 !text-xs font-bold">
@@ -1422,7 +1453,7 @@
         <div id="recupAvisoEnvio" class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 leading-relaxed"></div>
         <div id="recupBannerSimulado" class="hidden p-3 rounded-2xl bg-amber-50 border border-amber-300 text-xs text-amber-950"></div>
         <div>
-          <label class="block font-bold text-slate-700 mb-1">Código de 4 Dígitos recibido en el teléfono *</label>
+          <label class="block font-bold text-slate-700 mb-1">Código de 4 Dígitos recibido *</label>
           <input type="text" id="recupCodigoOtp" required maxlength="4" pattern="[0-9]{4}" inputmode="numeric" placeholder="0000" class="w-full p-3 text-center font-mono text-2xl font-black tracking-[0.5em] border-2 border-indigo-300 rounded-xl focus:ring-2 focus:ring-indigo-600 focus:outline-none">
         </div>
         <div>
@@ -1690,8 +1721,28 @@
     let chartBarInstance = null;
     let chartTrendInstance = null;
 
-    // Renderizar tarjetas de acceso rápido en la pantalla de Login
+    // Renderizar desplegable de usuarios y tarjetas de acceso rápido en la pantalla de Login
     function renderCredencialesLogin() {
+      const opcionesHtml = `<option value="" disabled selected>— Seleccione su usuario —</option>` +
+        usuarios.map(u => {
+          const etiqRol = u.rolLabel && u.rolLabel !== u.username ? ` (${u.rolLabel})` : "";
+          return `<option value="${u.username.replace(/"/g, '&quot;')}">${u.username}${etiqRol}</option>`;
+        }).join("");
+
+      const selLogin = document.getElementById("loginUsername");
+      if (selLogin) {
+        const prev = selLogin.value;
+        selLogin.innerHTML = opcionesHtml;
+        if (prev && usuarios.some(u => u.username === prev)) selLogin.value = prev;
+      }
+
+      const selRecup = document.getElementById("recupUsername");
+      if (selRecup) {
+        const prevR = selRecup.value;
+        selRecup.innerHTML = opcionesHtml;
+        if (prevR && usuarios.some(u => u.username === prevR)) selRecup.value = prevR;
+      }
+
       const cont = document.getElementById("listaCredencialesDemo");
       if (!cont) return;
       cont.innerHTML = usuarios.map(u => `
@@ -1965,6 +2016,9 @@
       if (document.getElementById("perfilTelefono")) {
         document.getElementById("perfilTelefono").value = (c && c.telefono) ? c.telefono : (usuarioAutenticado.telefono || "");
       }
+      if (document.getElementById("perfilEmail")) {
+        document.getElementById("perfilEmail").value = (c && c.email) ? c.email : (usuarioAutenticado.email || "");
+      }
 
       const wrapZona = document.getElementById("wrapPerfilZona");
       const inputZona = document.getElementById("perfilZona");
@@ -1995,6 +2049,7 @@
       const nombre = document.getElementById("perfilNombre").value.trim();
       const cedula = document.getElementById("perfilCedula").value.trim();
       const telefono = document.getElementById("perfilTelefono") ? document.getElementById("perfilTelefono").value.trim() : "";
+      const email = document.getElementById("perfilEmail") ? document.getElementById("perfilEmail").value.trim() : "";
       const zona = document.getElementById("perfilZona") ? document.getElementById("perfilZona").value.trim() : "";
       const pass = document.getElementById("perfilPassword") ? document.getElementById("perfilPassword").value.trim() : "";
       const passActual = document.getElementById("perfilPassActual") ? document.getElementById("perfilPassActual").value.trim() : "";
@@ -2032,7 +2087,7 @@
             body: JSON.stringify({
               action: "update_profile",
               userId: usuarioAutenticado.id,
-              nombre, cedula, telefono, zona,
+              nombre, cedula, telefono, email, zona,
               currentPassword: passActual,
               password: pass,
               coordId: coordIdPre || null
@@ -2055,6 +2110,7 @@
       usuarioAutenticado.nombreCompleto = nombre;
       usuarioAutenticado.cedula = cedula;
       usuarioAutenticado.telefono = telefono;
+      usuarioAutenticado.email = email;
       if (pass) {
         usuarioAutenticado.password = pass;
         usuarioAutenticado.primerLogin = false;
@@ -2066,6 +2122,7 @@
         usuarios[uIdx].nombreCompleto = nombre;
         usuarios[uIdx].cedula = cedula;
         usuarios[uIdx].telefono = telefono;
+        usuarios[uIdx].email = email;
         usuarios[uIdx].perfilModificado = true;
         const prevAliases = Array.isArray(usuarios[uIdx].aliases) ? usuarios[uIdx].aliases : [];
         usuarios[uIdx].aliases = Array.from(new Set([...prevAliases, nombre.toLowerCase(), cedula.toLowerCase(), cedulaDigits].filter(Boolean)));
@@ -2076,12 +2133,14 @@
         }
       }
       localStorage.setItem("padron_usuarios_v2", JSON.stringify(usuarios));
+      renderCredencialesLogin();
 
       const coordId = coordinadores[rolActual] ? rolActual : (Object.values(coordinadores).find(x => x.cedula === cedula) || {}).id;
       if (coordId && coordinadores[coordId]) {
         coordinadores[coordId].nombre = nombre;
         coordinadores[coordId].cedula = cedula;
         if (telefono !== undefined) coordinadores[coordId].telefono = telefono;
+        if (email !== undefined) coordinadores[coordId].email = email;
         if (zona) coordinadores[coordId].zona = zona;
         guardarCoordinadoresDB();
       }
@@ -2205,6 +2264,7 @@
       document.getElementById("coordFormZona").value = "";
       document.getElementById("coordFormCedula").value = "";
       if (document.getElementById("coordFormTelefono")) document.getElementById("coordFormTelefono").value = "";
+      if (document.getElementById("coordFormEmail")) document.getElementById("coordFormEmail").value = "";
       document.getElementById("coordFormEsAdmin").checked = false;
       document.getElementById("previewClaveCoord").innerText = "12345678";
 
@@ -2246,6 +2306,7 @@
       document.getElementById("coordFormZona").value = c.zona;
       document.getElementById("coordFormCedula").value = c.cedula || "";
       if (document.getElementById("coordFormTelefono")) document.getElementById("coordFormTelefono").value = c.telefono || "";
+      if (document.getElementById("coordFormEmail")) document.getElementById("coordFormEmail").value = c.email || "";
       if (document.getElementById("coordFormTipo")) document.getElementById("coordFormTipo").value = c.tipo || "sectorial";
       if (document.getElementById("coordFormSectorialId")) document.getElementById("coordFormSectorialId").value = c.sectorialId || "";
       document.getElementById("coordFormEsAdmin").checked = Boolean(c.esAdmin);
@@ -2282,6 +2343,7 @@
       const zona = document.getElementById("coordFormZona").value.trim();
       const cedula = document.getElementById("coordFormCedula").value.trim();
       const telefono = document.getElementById("coordFormTelefono") ? document.getElementById("coordFormTelefono").value.trim() : "";
+      const email = document.getElementById("coordFormEmail") ? document.getElementById("coordFormEmail").value.trim() : "";
 
       const puedeElegirTipo = tieneControlTotal();
       const tipo = (idExistente && coordinadores[idExistente] && !puedeElegirTipo)
@@ -2306,7 +2368,7 @@
               body: JSON.stringify({
                 action: "update",
                 id: idExistente,
-                nombre, zona, cedula, telefono, tipo, esAdmin,
+                nombre, zona, cedula, telefono, email, tipo, esAdmin,
                 operador, operadorRol
               })
             });
@@ -2326,6 +2388,7 @@
         coordinadores[idExistente].zona = zona;
         coordinadores[idExistente].cedula = cedula;
         coordinadores[idExistente].telefono = telefono;
+        coordinadores[idExistente].email = email;
         coordinadores[idExistente].tipo = tipo;
         coordinadores[idExistente].esAdmin = esAdmin;
 
@@ -2335,14 +2398,18 @@
           uAsociado.username = nombre;
           uAsociado.nombreCompleto = `${nombre} (${rolLabel} ${zona})`;
           uAsociado.cedula = cedula;
+          uAsociado.telefono = telefono;
+          uAsociado.email = email;
           uAsociado.esAdmin = esAdmin;
           uAsociado.rolLabel = esAdmin ? `${rolLabel} (Admin)` : rolLabel;
-          uAsociado.aliases = [nombre.toLowerCase(), cedula.toLowerCase(), cedula.replace(/\D/g, ""), idExistente].filter(Boolean);
+          uAsociado.aliases = [nombre.toLowerCase(), cedula.toLowerCase(), cedula.replace(/\D/g, ""), email.toLowerCase(), idExistente].filter(Boolean);
         }
 
         if (idExistente === rolActual && usuarioAutenticado) {
           usuarioAutenticado.username = nombre;
           usuarioAutenticado.cedula = cedula;
+          usuarioAutenticado.telefono = telefono;
+          usuarioAutenticado.email = email;
           usuarioAutenticado.esAdmin = esAdmin;
           document.getElementById("headerUserName").innerText = nombre;
           document.getElementById("headerUserMeta").innerText = "Editar perfil";
@@ -2362,7 +2429,7 @@
               body: JSON.stringify({
                 action: "create",
                 id: nuevoId,
-                nombre, zona, cedula, telefono, tipo, sectorialId, esAdmin,
+                nombre, zona, cedula, telefono, email, tipo, sectorialId, esAdmin,
                 passDefault: claveInicial,
                 operador, operadorRol
               })
@@ -2391,6 +2458,7 @@
           zona,
           cedula,
           telefono,
+          email,
           tipo,
           sectorialId,
           esAdmin
@@ -2399,12 +2467,14 @@
         usuarios.push({
           id: "u_" + nuevoId,
           username: usernameFinal,
-          aliases: [nombre.toLowerCase(), usernameFinal.toLowerCase(), nuevoId, cedula.toLowerCase(), (cedula || "").replace(/\D/g, "")].filter(Boolean),
+          aliases: [nombre.toLowerCase(), usernameFinal.toLowerCase(), nuevoId, cedula.toLowerCase(), (cedula || "").replace(/\D/g, ""), email.toLowerCase()].filter(Boolean),
           nombreCompleto: `${nombre} (${rolLabel} ${zona})`,
           rol: nuevoId,
           rolLabel: esAdmin ? `${rolLabel} (Admin)` : rolLabel,
           esAdmin,
           cedula,
+          telefono,
+          email,
           password: claveInicial,
           intentosFallidos: 0,
           bloqueado: false,
@@ -2703,12 +2773,39 @@
       }
     });
 
-    let recupEstadoLocal = { userId: null, codigo: null, exp: 0 };
+    let recupEstadoLocal = { userId: null, codigo: null, exp: 0, metodo: "email" };
+
+    function cambiarMetodoRecuperacion(metodo) {
+      recupEstadoLocal.metodo = metodo;
+      const btnE = document.getElementById("btnMetodoEmail");
+      const btnT = document.getElementById("btnMetodoTelefono");
+      const lbl = document.getElementById("lblRecupContacto");
+      const inp = document.getElementById("recupContacto");
+      if (metodo === "email") {
+        btnE.className = "p-2.5 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-900 font-extrabold text-xs flex items-center justify-center gap-1.5 transition";
+        btnT.className = "p-2.5 rounded-xl border border-slate-300 bg-slate-50 text-slate-700 font-bold text-xs flex items-center justify-center gap-1.5 transition";
+        lbl.innerText = "Correo Electrónico *";
+        inp.type = "email";
+        inp.placeholder = "ejemplo@correo.com";
+      } else {
+        btnT.className = "p-2.5 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-900 font-extrabold text-xs flex items-center justify-center gap-1.5 transition";
+        btnE.className = "p-2.5 rounded-xl border border-slate-300 bg-slate-50 text-slate-700 font-bold text-xs flex items-center justify-center gap-1.5 transition";
+        lbl.innerText = "Número Telefónico *";
+        inp.type = "tel";
+        inp.placeholder = "809-555-0101";
+      }
+      inp.value = "";
+      document.getElementById("wrapRecupCedula")?.classList.add("hidden");
+    }
 
     function abrirModalRecuperarPass() {
-      recupEstadoLocal = { userId: null, codigo: null, exp: 0 };
-      document.getElementById("recupUsername").value = document.getElementById("loginUsername")?.value || "";
-      document.getElementById("recupTelefono").value = "";
+      recupEstadoLocal = { userId: null, codigo: null, exp: 0, metodo: "email" };
+      renderCredencialesLogin();
+      const selLoginVal = document.getElementById("loginUsername")?.value || "";
+      const selRecup = document.getElementById("recupUsername");
+      if (selRecup) selRecup.value = selLoginVal;
+      cambiarMetodoRecuperacion("email");
+      if (document.getElementById("recupCedula")) document.getElementById("recupCedula").value = "";
       document.getElementById("recupCodigoOtp").value = "";
       document.getElementById("recupNuevaPass").value = "";
       document.getElementById("recupConfirmPass").value = "";
@@ -2724,12 +2821,25 @@
 
     async function solicitarCodigoRecuperacion(e) {
       e.preventDefault();
-      const username = document.getElementById("recupUsername").value.trim();
-      const telefono = document.getElementById("recupTelefono").value.trim();
-      const telDigits = telefono.replace(/\D/g, "");
-      if (!username || telDigits.length < 7) {
-        alert("Ingrese su usuario o cédula y un número de teléfono válido.");
+      const username = (document.getElementById("recupUsername")?.value || "").trim();
+      const metodo = recupEstadoLocal.metodo || "email";
+      const contacto = (document.getElementById("recupContacto")?.value || "").trim();
+      const cedulaConfirm = (document.getElementById("recupCedula")?.value || "").trim();
+
+      if (!username) {
+        alert("Seleccione su usuario en la lista desplegable.");
         return;
+      }
+      if (metodo === "email") {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contacto)) {
+          alert("Ingrese una dirección de correo electrónico válida.");
+          return;
+        }
+      } else {
+        if (contacto.replace(/\D/g, "").length < 7) {
+          alert("Ingrese un número telefónico válido.");
+          return;
+        }
       }
 
       if (modoConectado) {
@@ -2737,18 +2847,24 @@
           const res = await fetch(`${API_BASE}/auth.php`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ action: "request_reset_code", username, telefono })
+            body: JSON.stringify({ action: "request_reset_code", username, metodo, contacto, cedulaConfirm })
           });
           const json = await res.json();
           if (!res.ok || !json.success) {
+            if (json.needCedula) {
+              document.getElementById("wrapRecupCedula")?.classList.remove("hidden");
+              document.getElementById("recupCedula")?.focus();
+            }
             alert("⚠️ " + (json.error || "No se pudo enviar el código de verificación."));
             return;
           }
-          recupEstadoLocal = { userId: json.userId, codigo: null, exp: Date.now() + 600000 };
-          document.getElementById("recupAvisoEnvio").innerHTML = `<strong><i class="fa-solid fa-circle-check mr-1"></i> Código enviado:</strong> Se generó un código de 4 dígitos para <strong>${json.username}</strong> al teléfono <strong>${json.maskedPhone}</strong>.`;
+          recupEstadoLocal = { ...recupEstadoLocal, userId: json.userId, codigo: null, exp: Date.now() + 600000 };
+          const medioLbl = json.canal === "email" ? "correo electrónico" : "teléfono";
+          document.getElementById("recupAvisoEnvio").innerHTML = `<strong><i class="fa-solid fa-circle-check mr-1"></i> Código enviado:</strong> Se envió un código de 4 dígitos para <strong>${json.username}</strong> al ${medioLbl} <strong>${json.maskedContact}</strong>.`;
           const bannerSim = document.getElementById("recupBannerSimulado");
           if (!json.smsSent && json.fallbackCode) {
-            bannerSim.innerHTML = `<strong>📲 Notificación SMS (${json.maskedPhone}):</strong> Su código de verificación de 4 dígitos es <span class="font-mono font-black text-sm bg-amber-300 px-2 py-0.5 rounded">${json.fallbackCode}</span>`;
+            const iconoSim = json.canal === "email" ? "📧 Correo" : "📲 SMS";
+            bannerSim.innerHTML = `<strong>${iconoSim} (${json.maskedContact}):</strong> Su código de verificación de 4 dígitos es <span class="font-mono font-black text-sm bg-amber-300 px-2 py-0.5 rounded">${json.fallbackCode}</span>`;
             bannerSim.classList.remove("hidden");
           } else {
             bannerSim.classList.add("hidden");
@@ -2764,39 +2880,62 @@
 
       // Modo local
       const uLower = username.toLowerCase();
-      const uDigits = username.replace(/\D/g, "");
-      const uObj = usuarios.find(u =>
-        u.username.toLowerCase() === uLower ||
-        (u.cedula && (u.cedula.toLowerCase() === uLower || (uDigits && u.cedula.replace(/\D/g, "") === uDigits))) ||
-        (u.aliases && u.aliases.includes(uLower))
-      );
+      const uObj = usuarios.find(u => u.username.toLowerCase() === uLower || u.id.toLowerCase() === uLower);
       if (!uObj) {
-        alert("⚠️ No se encontró ningún usuario con ese nombre o cédula.");
+        alert("⚠️ No se encontró el usuario seleccionado.");
         return;
       }
       const cAssoc = coordinadores[uObj.rol] || Object.values(coordinadores).find(c => c.cedula === uObj.cedula);
-      const regTel = (uObj.telefono || (cAssoc && cAssoc.telefono) || "").replace(/\D/g, "");
-      if (regTel) {
-        if (regTel.slice(-10) !== telDigits.slice(-10)) {
-          alert("⚠️ El número de teléfono ingresado no coincide con el teléfono registrado de este usuario.");
-          return;
+      let masked = "";
+      if (metodo === "email") {
+        const regEmail = (uObj.email || (cAssoc && cAssoc.email) || "").trim();
+        if (regEmail) {
+          if (regEmail.toLowerCase() !== contacto.toLowerCase()) {
+            alert("⚠️ El correo electrónico ingresado no coincide con el registrado en este usuario.");
+            return;
+          }
+        } else {
+          const cedDigits = (uObj.cedula || "").replace(/\D/g, "");
+          if (!cedulaConfirm || cedulaConfirm.replace(/\D/g, "") !== cedDigits) {
+            document.getElementById("wrapRecupCedula")?.classList.remove("hidden");
+            document.getElementById("recupCedula")?.focus();
+            alert("⚠️ Este usuario aún no tiene correo registrado. Ingrese su número de Cédula para verificar su identidad.");
+            return;
+          }
+          uObj.email = contacto;
+          guardarUsuarios();
         }
+        const parts = contacto.split("@");
+        masked = parts[0].slice(0, 2) + "***@" + (parts[1] || "correo.com");
       } else {
-        const cedDigits = (uObj.cedula || "").replace(/\D/g, "");
-        if (!uDigits || uDigits !== cedDigits) {
-          alert("⚠️ Este usuario aún no tiene teléfono guardado. Escriba su número de Cédula en el primer campo junto a su teléfono para validarlo.");
-          return;
+        const telDigits = contacto.replace(/\D/g, "");
+        const regTel = (uObj.telefono || (cAssoc && cAssoc.telefono) || "").replace(/\D/g, "");
+        if (regTel) {
+          if (regTel.slice(-10) !== telDigits.slice(-10)) {
+            alert("⚠️ El número telefónico ingresado no coincide con el registrado en este usuario.");
+            return;
+          }
+        } else {
+          const cedDigits = (uObj.cedula || "").replace(/\D/g, "");
+          if (!cedulaConfirm || cedulaConfirm.replace(/\D/g, "") !== cedDigits) {
+            document.getElementById("wrapRecupCedula")?.classList.remove("hidden");
+            document.getElementById("recupCedula")?.focus();
+            alert("⚠️ Este usuario aún no tiene teléfono registrado. Ingrese su número de Cédula para verificar su identidad.");
+            return;
+          }
+          uObj.telefono = contacto;
+          guardarUsuarios();
         }
-        uObj.telefono = telefono;
-        guardarUsuarios();
+        masked = "•••-•••-" + telDigits.slice(-4);
       }
 
       const codigo = String(Math.floor(1000 + Math.random() * 9000));
-      recupEstadoLocal = { userId: uObj.id, codigo, exp: Date.now() + 600000 };
-      const masked = "•••-•••-" + telDigits.slice(-4);
-      document.getElementById("recupAvisoEnvio").innerHTML = `<strong><i class="fa-solid fa-circle-check mr-1"></i> Código enviado:</strong> Se generó un código de 4 dígitos para <strong>${uObj.username}</strong> al teléfono <strong>${masked}</strong>.`;
+      recupEstadoLocal = { ...recupEstadoLocal, userId: uObj.id, codigo, exp: Date.now() + 600000 };
+      const medioLbl = metodo === "email" ? "correo electrónico" : "teléfono";
+      const iconoSim = metodo === "email" ? "📧 Correo" : "📲 SMS";
+      document.getElementById("recupAvisoEnvio").innerHTML = `<strong><i class="fa-solid fa-circle-check mr-1"></i> Código enviado:</strong> Se generó un código de 4 dígitos para <strong>${uObj.username}</strong> al ${medioLbl} <strong>${masked}</strong>.`;
       const bannerSim = document.getElementById("recupBannerSimulado");
-      bannerSim.innerHTML = `<strong>📲 Notificación SMS (${masked}):</strong> Su código de verificación de 4 dígitos es <span class="font-mono font-black text-sm bg-amber-300 px-2 py-0.5 rounded">${codigo}</span>`;
+      bannerSim.innerHTML = `<strong>${iconoSim} (${masked}):</strong> Su código de verificación de 4 dígitos es <span class="font-mono font-black text-sm bg-amber-300 px-2 py-0.5 rounded">${codigo}</span>`;
       bannerSim.classList.remove("hidden");
       document.getElementById("formRecupPaso1").classList.add("hidden");
       document.getElementById("formRecupPaso2").classList.remove("hidden");

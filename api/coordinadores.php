@@ -14,12 +14,21 @@ try {
 try {
     $db->exec("ALTER TABLE `coordinadores` ADD COLUMN `sectorial_id` VARCHAR(50) DEFAULT NULL");
 } catch (Exception $e) {}
+try {
+    $db->exec("ALTER TABLE `coordinadores` ADD COLUMN `email` VARCHAR(150) DEFAULT ''");
+} catch (Exception $e) {}
+try {
+    $db->exec("ALTER TABLE `usuarios` ADD COLUMN `telefono` VARCHAR(30) DEFAULT ''");
+} catch (Exception $e) {}
+try {
+    $db->exec("ALTER TABLE `usuarios` ADD COLUMN `email` VARCHAR(150) DEFAULT ''");
+} catch (Exception $e) {}
 
 $method = $_SERVER['REQUEST_METHOD'];
 $input = getJsonInput();
 
 if ($method === 'GET') {
-    $stmt = $db->query("SELECT id, nombre, zona, cedula, telefono, tipo, sectorial_id AS sectorialId, es_admin AS esAdmin, activo FROM coordinadores WHERE activo = 1 ORDER BY nombre ASC");
+    $stmt = $db->query("SELECT id, nombre, zona, cedula, telefono, email, tipo, sectorial_id AS sectorialId, es_admin AS esAdmin, activo FROM coordinadores WHERE activo = 1 ORDER BY nombre ASC");
     $list = $stmt->fetchAll();
     $coords = [];
     foreach ($list as $c) {
@@ -41,6 +50,7 @@ if ($method === 'POST') {
             $zona = trim($input['zona'] ?? '');
             $cedula = trim($input['cedula'] ?? '');
             $telefono = trim($input['telefono'] ?? '');
+            $email = trim($input['email'] ?? '');
             $tipo = trim($input['tipo'] ?? 'sectorial'); // 'sectorial' o 'operativo'
             $sectorialId = !empty($input['sectorialId']) ? trim($input['sectorialId']) : null;
             $esAdmin = !empty($input['esAdmin']) ? 1 : 0;
@@ -69,8 +79,8 @@ if ($method === 'POST') {
             $subtitulo = ($tipo === 'sectorial') ? "$nombre (Coord. Sectorial $zona)" : "$nombre (Coord. Equipo $zona)";
 
             // 1. Insertar coordinador
-            $stmt = $db->prepare("INSERT INTO coordinadores (id, nombre, zona, cedula, telefono, tipo, sectorial_id, es_admin, activo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)");
-            $stmt->execute([$id, $nombre, $zona, $cedula, $telefono, $tipo, $sectorialId, $esAdmin]);
+            $stmt = $db->prepare("INSERT INTO coordinadores (id, nombre, zona, cedula, telefono, email, tipo, sectorial_id, es_admin, activo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)");
+            $stmt->execute([$id, $nombre, $zona, $cedula, $telefono, $email, $tipo, $sectorialId, $esAdmin]);
 
             // 2. Crear usuario correspondiente evitando colisión de username UNIQUE
             $userId = 'u_' . $id;
@@ -88,11 +98,11 @@ if ($method === 'POST') {
 
             $cedulaDigits = preg_replace('/[^0-9]/', '', $cedula);
             $aliases = json_encode(array_values(array_unique(array_filter([
-                strtolower($nombre), strtolower($usernameFinal), strtolower($zona), strtolower($cedula), $cedulaDigits, $id
+                strtolower($nombre), strtolower($usernameFinal), strtolower($zona), strtolower($cedula), $cedulaDigits, strtolower($email), $id
             ]))), JSON_UNESCAPED_UNICODE);
 
-            $stmtUser = $db->prepare("INSERT INTO usuarios (id, username, aliases, nombre_completo, rol, rol_label, cedula, password, intentos_fallidos, bloqueado, primer_login) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 1) ON DUPLICATE KEY UPDATE nombre_completo=VALUES(nombre_completo), rol=VALUES(rol)");
-            $stmtUser->execute([$userId, $usernameFinal, $aliases, $subtitulo, $id, $rolLabel, $cedula, $passDefault]);
+            $stmtUser = $db->prepare("INSERT INTO usuarios (id, username, aliases, nombre_completo, rol, rol_label, cedula, telefono, email, password, intentos_fallidos, bloqueado, primer_login) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 1) ON DUPLICATE KEY UPDATE nombre_completo=VALUES(nombre_completo), rol=VALUES(rol), telefono=VALUES(telefono), email=VALUES(email)");
+            $stmtUser->execute([$userId, $usernameFinal, $aliases, $subtitulo, $id, $rolLabel, $cedula, $telefono, $email, $passDefault]);
 
             registrarBitacora($db, $operador, $operadorRol, "Creó nuevo $rolLabel: $nombre ($zona)");
 
@@ -106,6 +116,7 @@ if ($method === 'POST') {
                     'zona' => $zona,
                     'cedula' => $cedula,
                     'telefono' => $telefono,
+                    'email' => $email,
                     'tipo' => $tipo,
                     'sectorialId' => $sectorialId,
                     'esAdmin' => (bool)$esAdmin,
@@ -193,6 +204,7 @@ if ($method === 'POST') {
             $zona = trim($input['zona'] ?? '');
             $cedula = trim($input['cedula'] ?? '');
             $telefono = trim($input['telefono'] ?? '');
+            $email = trim($input['email'] ?? '');
             $tipo = trim($input['tipo'] ?? 'sectorial');
             $esAdmin = !empty($input['esAdmin']) ? 1 : 0;
             $operador = trim($input['operador'] ?? 'Administración');
@@ -202,16 +214,16 @@ if ($method === 'POST') {
                 jsonResponse(['success' => false, 'error' => 'Datos incompletos.'], 400);
             }
 
-            $stmt = $db->prepare("UPDATE coordinadores SET nombre = ?, zona = ?, cedula = ?, telefono = ?, tipo = ?, es_admin = ? WHERE id = ?");
-            $stmt->execute([$nombre, $zona, $cedula, $telefono, $tipo, $esAdmin, $id]);
+            $stmt = $db->prepare("UPDATE coordinadores SET nombre = ?, zona = ?, cedula = ?, telefono = ?, email = ?, tipo = ?, es_admin = ? WHERE id = ?");
+            $stmt->execute([$nombre, $zona, $cedula, $telefono, $email, $tipo, $esAdmin, $id]);
 
             $rolLabel = ($tipo === 'sectorial') ? ($esAdmin ? 'Coordinador Sectorial (Admin)' : 'Coordinador Sectorial') : 'Coordinador';
             $cedulaDigits = preg_replace('/[^0-9]/', '', $cedula);
             $aliases = json_encode(array_values(array_unique(array_filter([
-                strtolower($nombre), strtolower($zona), strtolower($cedula), $cedulaDigits, $id
+                strtolower($nombre), strtolower($zona), strtolower($cedula), $cedulaDigits, strtolower($email), $id
             ]))), JSON_UNESCAPED_UNICODE);
-            $stmtUser = $db->prepare("UPDATE usuarios SET username = ?, aliases = ?, nombre_completo = ?, cedula = ?, rol_label = ? WHERE rol = ? OR id = ?");
-            $stmtUser->execute([$nombre, $aliases, "$nombre ($rolLabel $zona)", $cedula, $rolLabel, $id, 'u_' . $id]);
+            $stmtUser = $db->prepare("UPDATE usuarios SET username = ?, aliases = ?, nombre_completo = ?, cedula = ?, telefono = ?, email = ?, rol_label = ? WHERE rol = ? OR id = ?");
+            $stmtUser->execute([$nombre, $aliases, "$nombre ($rolLabel $zona)", $cedula, $telefono, $email, $rolLabel, $id, 'u_' . $id]);
 
             registrarBitacora($db, $operador, $operadorRol, "Actualizó datos de $rolLabel: $nombre");
 

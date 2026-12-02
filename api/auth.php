@@ -8,8 +8,23 @@ require_once __DIR__ . '/db.php';
 $db = getDB();
 try {
     $db->exec("ALTER TABLE usuarios ADD COLUMN telefono VARCHAR(30) DEFAULT ''");
-} catch (\Throwable $e) {
-    // Columna telefono ya existe
+} catch (\Throwable $e) {}
+try {
+    $db->exec("ALTER TABLE usuarios ADD COLUMN email VARCHAR(150) DEFAULT ''");
+} catch (\Throwable $e) {}
+try {
+    $db->exec("ALTER TABLE coordinadores ADD COLUMN email VARCHAR(150) DEFAULT ''");
+} catch (\Throwable $e) {}
+
+function enviarEmailCodigo($email, $codigo, $nombre) {
+    $host = preg_replace('/[^a-zA-Z0-9\.\-]/', '', $_SERVER['HTTP_HOST'] ?? 'padronmc.com') ?: 'padronmc.com';
+    $asunto = "=?UTF-8?B?" . base64_encode("Código de recuperación ($codigo) - Padrón María Castillo") . "?=";
+    $cuerpo = "Hola $nombre,\r\n\r\nSu código de seguridad de 4 dígitos para restablecer su contraseña en el Sistema de Padrón María Castillo es:\r\n\r\n    $codigo\r\n\r\nEste código es válido por 10 minutos.\r\nSi usted no solicitó este cambio, puede ignorar este correo.\r\n";
+    $headers = "From: Padron Maria Castillo <no-reply@{$host}>\r\n" .
+               "Reply-To: no-reply@{$host}\r\n" .
+               "MIME-Version: 1.0\r\n" .
+               "Content-Type: text/plain; charset=UTF-8\r\n";
+    return @mail($email, $asunto, $cuerpo, $headers);
 }
 
 function enviarSmsCodigo($telefono, $codigo) {
@@ -182,6 +197,7 @@ if ($action === 'login') {
             'rolLabel' => $targetUser['rol_label'],
             'cedula' => $targetUser['cedula'],
             'telefono' => $targetUser['telefono'] ?? '',
+            'email' => $targetUser['email'] ?? '',
             'primerLogin' => ($esCuentaRobert && $passwordInput === '1234') ? false : (bool)$targetUser['primer_login'],
             'ultimoAcceso' => $ahora,
             'esAdmin' => $esAdmin
@@ -194,6 +210,7 @@ if ($action === 'update_profile') {
     $nombre = trim($input['nombre'] ?? '');
     $cedula = trim($input['cedula'] ?? '');
     $telefono = trim($input['telefono'] ?? '');
+    $email = trim($input['email'] ?? '');
     $zona = trim($input['zona'] ?? '');
     $newPass = trim($input['password'] ?? '');
     $coordId = trim($input['coordId'] ?? '');
@@ -239,11 +256,11 @@ if ($action === 'update_profile') {
         if (strlen($newPass) < 4) {
             jsonResponse(['success' => false, 'error' => 'La contraseña debe tener al menos 4 caracteres.'], 400);
         }
-        $stmtU = $db->prepare("UPDATE usuarios SET username = ?, nombre_completo = ?, cedula = ?, telefono = ?, aliases = ?, password = ?, primer_login = 0 WHERE id = ?");
-        $stmtU->execute([$nombre, $nombre, $cedula, $telefono, $aliasesJson, $newPass, $userId]);
+        $stmtU = $db->prepare("UPDATE usuarios SET username = ?, nombre_completo = ?, cedula = ?, telefono = ?, email = ?, aliases = ?, password = ?, primer_login = 0 WHERE id = ?");
+        $stmtU->execute([$nombre, $nombre, $cedula, $telefono, $email, $aliasesJson, $newPass, $userId]);
     } else {
-        $stmtU = $db->prepare("UPDATE usuarios SET username = ?, nombre_completo = ?, cedula = ?, telefono = ?, aliases = ? WHERE id = ?");
-        $stmtU->execute([$nombre, $nombre, $cedula, $telefono, $aliasesJson, $userId]);
+        $stmtU = $db->prepare("UPDATE usuarios SET username = ?, nombre_completo = ?, cedula = ?, telefono = ?, email = ?, aliases = ? WHERE id = ?");
+        $stmtU->execute([$nombre, $nombre, $cedula, $telefono, $email, $aliasesJson, $userId]);
     }
 
     $targetCoord = $coordId;
@@ -253,11 +270,11 @@ if ($action === 'update_profile') {
 
     if (!empty($targetCoord)) {
         if (!empty($zona)) {
-            $stmtC = $db->prepare("UPDATE coordinadores SET nombre = ?, cedula = ?, telefono = ?, zona = ? WHERE id = ?");
-            $stmtC->execute([$nombre, $cedula, $telefono, $zona, $targetCoord]);
+            $stmtC = $db->prepare("UPDATE coordinadores SET nombre = ?, cedula = ?, telefono = ?, email = ?, zona = ? WHERE id = ?");
+            $stmtC->execute([$nombre, $cedula, $telefono, $email, $zona, $targetCoord]);
         } else {
-            $stmtC = $db->prepare("UPDATE coordinadores SET nombre = ?, cedula = ?, telefono = ? WHERE id = ?");
-            $stmtC->execute([$nombre, $cedula, $telefono, $targetCoord]);
+            $stmtC = $db->prepare("UPDATE coordinadores SET nombre = ?, cedula = ?, telefono = ?, email = ? WHERE id = ?");
+            $stmtC->execute([$nombre, $cedula, $telefono, $email, $targetCoord]);
         }
     }
 
@@ -334,11 +351,12 @@ if ($action === 'toggle_admin') {
 
 if ($action === 'request_reset_code') {
     $usernameInput = trim(strtolower($input['username'] ?? ''));
-    $telefonoInput = trim($input['telefono'] ?? '');
-    $inputPhoneDigits = preg_replace('/[^0-9]/', '', $telefonoInput);
+    $metodo = trim(strtolower($input['metodo'] ?? 'telefono'));
+    $contactoInput = trim($input['contacto'] ?? ($input['telefono'] ?? ''));
+    $cedulaConfirm = preg_replace('/[^0-9]/', '', $input['cedulaConfirm'] ?? '');
 
-    if (empty($usernameInput) || strlen($inputPhoneDigits) < 7) {
-        jsonResponse(['success' => false, 'error' => 'Ingrese su usuario o cédula y un número de teléfono válido.'], 400);
+    if (empty($usernameInput) || empty($contactoInput)) {
+        jsonResponse(['success' => false, 'error' => 'Seleccione su usuario e ingrese su correo electrónico o número telefónico.'], 400);
     }
 
     $stmt = $db->query("SELECT * FROM usuarios");
@@ -347,7 +365,7 @@ if ($action === 'request_reset_code') {
     $usernameDigits = preg_replace('/[^0-9]/', '', $usernameInput);
 
     foreach ($users as $u) {
-        if (strtolower($u['username']) === $usernameInput) { $targetUser = $u; break; }
+        if (strtolower($u['id']) === $usernameInput || strtolower($u['username']) === $usernameInput) { $targetUser = $u; break; }
         $uCed = strtolower(trim($u['cedula'] ?? ''));
         $uCedDigits = preg_replace('/[^0-9]/', '', $uCed);
         if (!empty($uCed) && ($uCed === $usernameInput || (!empty($usernameDigits) && $uCedDigits === $usernameDigits))) { $targetUser = $u; break; }
@@ -358,31 +376,58 @@ if ($action === 'request_reset_code') {
     }
 
     if (!$targetUser) {
-        jsonResponse(['success' => false, 'error' => 'No se encontró ningún usuario con ese nombre o cédula.'], 404);
+        jsonResponse(['success' => false, 'error' => 'No se encontró ningún usuario seleccionado.'], 404);
     }
 
-    // Buscar teléfono registrado en usuarios o coordinadores
-    $regPhone = trim($targetUser['telefono'] ?? '');
-    if (empty($regPhone) && !empty($targetUser['rol']) && strpos($targetUser['rol'], 'coord_') === 0) {
-        $stmtC = $db->prepare("SELECT telefono FROM coordinadores WHERE id = ?");
-        $stmtC->execute([$targetUser['rol']]);
-        $regPhone = trim((string)$stmtC->fetchColumn());
-    }
-    $regPhoneDigits = preg_replace('/[^0-9]/', '', $regPhone);
+    $uCedDigits = preg_replace('/[^0-9]/', '', $targetUser['cedula'] ?? '');
+    $esEmail = ($metodo === 'email' || strpos($contactoInput, '@') !== false);
 
-    if (!empty($regPhoneDigits)) {
-        if (substr($regPhoneDigits, -10) !== substr($inputPhoneDigits, -10)) {
-            jsonResponse(['success' => false, 'error' => 'El número de teléfono ingresado no coincide con el teléfono registrado de este usuario.'], 403);
+    if ($esEmail) {
+        if (!filter_var($contactoInput, FILTER_VALIDATE_EMAIL)) {
+            jsonResponse(['success' => false, 'error' => 'Ingrese una dirección de correo electrónico válida.'], 400);
         }
+        $regEmail = trim($targetUser['email'] ?? '');
+        if (empty($regEmail) && !empty($targetUser['rol']) && strpos($targetUser['rol'], 'coord_') === 0) {
+            $stmtC = $db->prepare("SELECT email FROM coordinadores WHERE id = ?");
+            $stmtC->execute([$targetUser['rol']]);
+            $regEmail = trim((string)$stmtC->fetchColumn());
+        }
+        if (!empty($regEmail)) {
+            if (strtolower($regEmail) !== strtolower($contactoInput)) {
+                jsonResponse(['success' => false, 'error' => 'El correo electrónico ingresado no coincide con el correo registrado de este usuario.'], 403);
+            }
+        } else {
+            if (empty($cedulaConfirm) || $cedulaConfirm !== $uCedDigits) {
+                jsonResponse(['success' => false, 'needCedula' => true, 'error' => 'Este usuario aún no tiene correo registrado. Ingrese su número de Cédula para verificar su identidad y enviar el código a este correo.'], 403);
+            }
+            $db->prepare("UPDATE usuarios SET email = ? WHERE id = ?")->execute([$contactoInput, $targetUser['id']]);
+        }
+        $parts = explode('@', $contactoInput);
+        $masked = substr($parts[0], 0, 2) . '***@' . ($parts[1] ?? 'correo.com');
     } else {
-        // Si aún no tenía teléfono guardado, exigir coincidencia de cédula para registrar el teléfono de recuperación
-        $uCedDigits = preg_replace('/[^0-9]/', '', $targetUser['cedula'] ?? '');
-        if (empty($usernameDigits) || $usernameDigits !== $uCedDigits) {
-            jsonResponse(['success' => false, 'error' => 'Este usuario aún no tiene teléfono guardado. Escriba su número de Cédula en el primer campo junto a su teléfono para validarlo.'], 403);
+        $inputPhoneDigits = preg_replace('/[^0-9]/', '', $contactoInput);
+        if (strlen($inputPhoneDigits) < 7) {
+            jsonResponse(['success' => false, 'error' => 'Ingrese un número telefónico válido.'], 400);
         }
-        $updTel = $db->prepare("UPDATE usuarios SET telefono = ? WHERE id = ?");
-        $updTel->execute([$telefonoInput, $targetUser['id']]);
-        $regPhoneDigits = $inputPhoneDigits;
+        $regPhone = trim($targetUser['telefono'] ?? '');
+        if (empty($regPhone) && !empty($targetUser['rol']) && strpos($targetUser['rol'], 'coord_') === 0) {
+            $stmtC = $db->prepare("SELECT telefono FROM coordinadores WHERE id = ?");
+            $stmtC->execute([$targetUser['rol']]);
+            $regPhone = trim((string)$stmtC->fetchColumn());
+        }
+        $regPhoneDigits = preg_replace('/[^0-9]/', '', $regPhone);
+        if (!empty($regPhoneDigits)) {
+            if (substr($regPhoneDigits, -10) !== substr($inputPhoneDigits, -10)) {
+                jsonResponse(['success' => false, 'error' => 'El número telefónico ingresado no coincide con el teléfono registrado de este usuario.'], 403);
+            }
+        } else {
+            if (empty($cedulaConfirm) || $cedulaConfirm !== $uCedDigits) {
+                jsonResponse(['success' => false, 'needCedula' => true, 'error' => 'Este usuario aún no tiene teléfono registrado. Ingrese su número de Cédula para verificar su identidad y enviar el código a este teléfono.'], 403);
+            }
+            $db->prepare("UPDATE usuarios SET telefono = ? WHERE id = ?")->execute([$contactoInput, $targetUser['id']]);
+            $regPhoneDigits = $inputPhoneDigits;
+        }
+        $masked = '•••-•••-' . substr($regPhoneDigits, -4);
     }
 
     $codigo = str_pad((string)random_int(1000, 9999), 4, '0', STR_PAD_LEFT);
@@ -395,18 +440,20 @@ if ($action === 'request_reset_code') {
     $stmtSave = $db->prepare("INSERT INTO configuracion (clave, valor) VALUES (?, ?) ON DUPLICATE KEY UPDATE valor = VALUES(valor)");
     $stmtSave->execute([$claveCfg, $otpData]);
 
-    $smsSent = enviarSmsCodigo($telefonoInput, $codigo);
-    $masked = '•••-•••-' . substr($regPhoneDigits, -4);
-    registrarBitacora($db, $targetUser['username'], $targetUser['rol_label'], "Solicitó código OTP de 4 dígitos al teléfono $masked");
+    $sent = $esEmail ? enviarEmailCodigo($contactoInput, $codigo, $targetUser['username']) : enviarSmsCodigo($contactoInput, $codigo);
+    $canalTxt = $esEmail ? "correo $masked" : "teléfono $masked";
+    registrarBitacora($db, $targetUser['username'], $targetUser['rol_label'], "Solicitó código OTP de 4 dígitos vía $canalTxt");
 
     $resp = [
         'success' => true,
         'userId' => $targetUser['id'],
         'username' => $targetUser['username'],
+        'canal' => $esEmail ? 'email' : 'telefono',
+        'maskedContact' => $masked,
         'maskedPhone' => $masked,
-        'smsSent' => $smsSent
+        'smsSent' => $sent
     ];
-    if (!$smsSent) {
+    if (!$sent) {
         $resp['fallbackCode'] = $codigo;
     }
     jsonResponse($resp);

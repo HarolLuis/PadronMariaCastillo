@@ -11,20 +11,24 @@ try {
     // Migración transparente si aún no existen columnas
     try { $db->exec("ALTER TABLE `coordinadores` ADD COLUMN `tipo` VARCHAR(30) NOT NULL DEFAULT 'sectorial'"); } catch (Exception $e) {}
     try { $db->exec("ALTER TABLE `coordinadores` ADD COLUMN `sectorial_id` VARCHAR(50) DEFAULT NULL"); } catch (Exception $e) {}
+    try { $db->exec("ALTER TABLE `coordinadores` ADD COLUMN `email` VARCHAR(150) DEFAULT ''"); } catch (Exception $e) {}
+    try { $db->exec("ALTER TABLE `usuarios` ADD COLUMN `telefono` VARCHAR(30) DEFAULT ''"); } catch (Exception $e) {}
+    try { $db->exec("ALTER TABLE `usuarios` ADD COLUMN `email` VARCHAR(150) DEFAULT ''"); } catch (Exception $e) {}
 
     // 1. Coordinadores
-    $stmtCoords = $db->query("SELECT id, nombre, zona, cedula, telefono, tipo, sectorial_id AS sectorialId, es_admin AS esAdmin, activo FROM coordinadores WHERE activo = 1 ORDER BY nombre ASC");
+    $stmtCoords = $db->query("SELECT id, nombre, zona, cedula, telefono, email, tipo, sectorial_id AS sectorialId, es_admin AS esAdmin, activo FROM coordinadores WHERE activo = 1 ORDER BY nombre ASC");
     $coordsList = $stmtCoords->fetchAll();
     $coordinadores = [];
     foreach ($coordsList as $c) {
         $c['esAdmin'] = (bool)$c['esAdmin'];
         $c['tipo'] = !empty($c['tipo']) ? $c['tipo'] : 'sectorial';
         $c['sectorialId'] = $c['sectorialId'] ?? null;
+        $c['email'] = $c['email'] ?? '';
         $coordinadores[$c['id']] = $c;
     }
 
     // 2. Usuarios
-    $stmtUsers = $db->query("SELECT id, username, aliases, nombre_completo AS nombreCompleto, rol, rol_label AS rolLabel, cedula, password, intentos_fallidos AS intentosFallidos, bloqueado, primer_login AS primerLogin, ultimo_acceso AS ultimoAcceso FROM usuarios ORDER BY id ASC");
+    $stmtUsers = $db->query("SELECT id, username, aliases, nombre_completo AS nombreCompleto, rol, rol_label AS rolLabel, cedula, telefono, email, password, intentos_fallidos AS intentosFallidos, bloqueado, primer_login AS primerLogin, ultimo_acceso AS ultimoAcceso FROM usuarios ORDER BY id ASC");
     $usersList = $stmtUsers->fetchAll();
     $usuarios = [];
     foreach ($usersList as $u) {
