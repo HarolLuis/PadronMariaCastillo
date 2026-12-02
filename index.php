@@ -195,11 +195,11 @@
       .no-print { display: none !important; }
     }
     /* Formularios en modal: cuerpo con scroll y botonera SIEMPRE visible abajo */
-    #modalForm form, #modalCoordinador form, #modalCambiarPass form, #modalEditarPerfil form {
+    #modalForm form, #modalCoordinador form, #modalCambiarPass form, #modalEditarPerfil form, #modalRecuperarClave form {
       max-height: 82vh; overflow-y: auto; padding-bottom: 0 !important;
     }
     #modalForm form > div:last-child, #modalCoordinador form > div:last-child,
-    #modalCambiarPass form > div:last-child, #modalEditarPerfil form > div:last-child {
+    #modalCambiarPass form > div:last-child, #modalEditarPerfil form > div:last-child, #modalRecuperarClave form > div:last-child {
       position: sticky; bottom: 0; z-index: 10; background: #ffffff;
       margin-left: -1.5rem; margin-right: -1.5rem; padding: 0.9rem 1.5rem !important;
       box-shadow: 0 -8px 14px -10px rgba(15, 23, 42, 0.35);
@@ -292,12 +292,12 @@
             </div>
           </div>
 
-          <div class="flex items-center justify-between text-[11px] sm:text-xs text-slate-500 pt-1">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs text-slate-500 pt-1">
             <span class="flex items-center gap-1">
               <i class="fa-solid fa-shield-halved text-emerald-600"></i> Límite de seguridad: <strong>3 intentos</strong>
             </span>
-            <button type="button" onclick="desbloquearEmergencia()" class="text-indigo-600 hover:underline font-semibold">
-              Restablecer claves
+            <button type="button" onclick="abrirModalRecuperarPass()" class="text-indigo-700 hover:text-indigo-900 hover:underline font-extrabold flex items-center gap-1">
+              <i class="fa-solid fa-mobile-screen-button text-indigo-600"></i> ¿Olvidó su clave? Recuperar por teléfono
             </button>
           </div>
 
@@ -1384,6 +1384,70 @@
     </div>
   </div>
 
+  <!-- MODAL: RECUPERAR CONTRASEÑA CON CÓDIGO DE 4 DÍGITOS AL TELÉFONO -->
+  <div id="modalRecuperarClave" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-[70] hidden flex items-center justify-center p-4">
+    <div class="bg-white text-slate-800 rounded-3xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
+      <div class="bg-indigo-950 text-white px-6 py-4 flex justify-between items-center">
+        <h4 class="text-base font-extrabold flex items-center gap-2">
+          <i class="fa-solid fa-mobile-screen-button text-amber-400"></i> Recuperar Contraseña por Teléfono
+        </h4>
+        <button type="button" onclick="cerrarModalRecuperarPass()" class="text-indigo-300 hover:text-white text-2xl font-bold leading-none">&times;</button>
+      </div>
+
+      <!-- PASO 1: SOLICITAR CÓDIGO -->
+      <form id="formRecupPaso1" onsubmit="solicitarCodigoRecuperacion(event)" class="p-6 space-y-4 text-sm">
+        <div class="p-3.5 rounded-2xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-950 leading-relaxed">
+          Ingrese su <strong>usuario o cédula</strong> y su <strong>número de teléfono</strong>. Le enviaremos un código de seguridad de <strong>4 dígitos</strong> para restablecer su clave.
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Usuario o Cédula *</label>
+          <input type="text" id="recupUsername" required placeholder="Ej: robert, Administrador o 001-0000000-0" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-600 focus:outline-none font-medium">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Número de Teléfono *</label>
+          <input type="tel" id="recupTelefono" required placeholder="Ej: 809-555-0101" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-600 focus:outline-none font-medium">
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-200">
+          <button type="button" onclick="volverAlInicio()" class="btn-modern bg-slate-200 hover:bg-slate-300 text-slate-700 !py-2.5 !px-4 !text-xs font-bold">
+            <i class="fa-solid fa-arrow-left"></i> Volver al Inicio
+          </button>
+          <button type="submit" id="btnEnviarCodigoOtp" class="btn-modern bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-700 hover:to-green-700 text-white font-black !py-3 !px-5 !text-sm shadow-lg shadow-emerald-600/30 ring-2 ring-emerald-400/50">
+            <i class="fa-solid fa-paper-plane"></i> Enviar Código (4 dígitos)
+          </button>
+        </div>
+      </form>
+
+      <!-- PASO 2: VERIFICAR CÓDIGO DE 4 DÍGITOS Y DEFINIR NUEVA CLAVE -->
+      <form id="formRecupPaso2" onsubmit="confirmarResetConCodigo(event)" class="hidden p-6 space-y-4 text-sm">
+        <div id="recupAvisoEnvio" class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 leading-relaxed"></div>
+        <div id="recupBannerSimulado" class="hidden p-3 rounded-2xl bg-amber-50 border border-amber-300 text-xs text-amber-950"></div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Código de 4 Dígitos recibido en el teléfono *</label>
+          <input type="text" id="recupCodigoOtp" required maxlength="4" pattern="[0-9]{4}" inputmode="numeric" placeholder="0000" class="w-full p-3 text-center font-mono text-2xl font-black tracking-[0.5em] border-2 border-indigo-300 rounded-xl focus:ring-2 focus:ring-indigo-600 focus:outline-none">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Nueva Contraseña *</label>
+          <div class="relative">
+            <input type="password" id="recupNuevaPass" required minlength="4" placeholder="Mínimo 4 caracteres" class="w-full p-3 pr-10 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-600 focus:outline-none font-medium">
+            <button type="button" onclick="toggleVerPassword('recupNuevaPass', 'iconEyeRecupPass')" class="absolute right-3 top-3 text-slate-400 hover:text-indigo-600"><i id="iconEyeRecupPass" class="fa-solid fa-eye"></i></button>
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Confirmar Nueva Contraseña *</label>
+          <input type="password" id="recupConfirmPass" required minlength="4" placeholder="Repita la nueva contraseña" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-600 focus:outline-none font-medium">
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-200">
+          <button type="button" onclick="volverAlInicio()" class="btn-modern bg-slate-200 hover:bg-slate-300 text-slate-700 !py-2.5 !px-4 !text-xs font-bold">
+            <i class="fa-solid fa-arrow-left"></i> Volver al Inicio
+          </button>
+          <button type="submit" class="btn-modern bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-700 hover:to-green-700 text-white font-black !py-3 !px-5 !text-sm shadow-lg shadow-emerald-600/30 ring-2 ring-emerald-400/50">
+            <i class="fa-solid fa-key"></i> Guardar Nueva Clave
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- MODAL: FORMULARIO OFICIAL DE INSCRIPCIÓN DE MIEMBROS POR COORDINADOR / USUARIO -->
   <div id="modalFormularioMiembros" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
     <div class="bg-white text-slate-900 rounded-3xl shadow-2xl max-w-4xl w-full overflow-hidden border-2 border-amber-400 my-auto">
@@ -1563,10 +1627,10 @@
         rol: "campana",
         rolLabel: "Coordinador de Campaña",
         cedula: "001-7788990-5",
-        password: "12345678", // Contraseña provisional para primer acceso
+        password: "1234",
         intentosFallidos: 0,
         bloqueado: false,
-        primerLogin: true
+        primerLogin: false
       },
     ];
 
@@ -1578,7 +1642,7 @@
       usuarios[legacyIdx] = { ...usuarios[legacyIdx], ...defDir, password: usuarios[legacyIdx].password || defDir.password };
       usuarios = usuarios.filter((u, i) => !(u.id === "u_directora" && i !== legacyIdx));
     }
-    // Sincronizar perfiles principales y asignar clave provisional 12345678 si no ha sido cambiada por el usuario
+    // Sincronizar perfiles principales y asignar su clave por defecto si no ha sido cambiada por el usuario
     usuariosDefault.forEach(defUser => {
       const idx = usuarios.findIndex(u => u.id === defUser.id);
       if (idx === -1) {
@@ -1591,8 +1655,8 @@
           usuarios[idx].rolLabel = defUser.rolLabel;
         }
         if (!usuarios[idx].passwordModificada && !usuarios[idx].perfilModificado) {
-          usuarios[idx].password = "12345678";
-          usuarios[idx].primerLogin = true;
+          usuarios[idx].password = defUser.password;
+          usuarios[idx].primerLogin = defUser.primerLogin;
           usuarios[idx].intentosFallidos = 0;
           usuarios[idx].bloqueado = false;
         }
@@ -1796,18 +1860,20 @@
       }
 
       const esCuentaAdmin = userObj.id === "u_admin" || userObj.rol === "admin" || (userObj.username || "").toLowerCase() === "administrador";
-      if ((userObj.bloqueado || userObj.intentosFallidos >= 3) && !(esCuentaAdmin && inputPass === "12345678")) {
+      const esCuentaRobert = userObj.id === "u_campana" || userObj.rol === "campana" || (userObj.username || "").toLowerCase().includes("robert");
+      const usaClaveFija = (esCuentaAdmin && inputPass === "12345678") || (esCuentaRobert && inputPass === "1234");
+      if ((userObj.bloqueado || userObj.intentosFallidos >= 3) && !usaClaveFija) {
         userObj.bloqueado = true;
         guardarUsuarios();
         registrarEventoBitacora(userObj.username, userObj.rolLabel, "Bloqueado: Superó los 3 intentos fallidos");
         mostrarErrorLogin(
           "Cuenta Bloqueada por Seguridad",
-          `El usuario "${userObj.username}" ha superado el límite máximo de 3 intentos fallidos. Solicite a la Directora o al Administrador restablecer su contraseña.`
+          `El usuario "${userObj.username}" ha superado el límite máximo de 3 intentos fallidos. Puede usar "¿Olvidó su clave? Recuperar por teléfono" o solicitar apoyo al Administrador.`
         );
         return;
       }
 
-      if (userObj.password !== inputPass && !(esCuentaAdmin && inputPass === "12345678")) {
+      if (userObj.password !== inputPass && !usaClaveFija) {
         userObj.intentosFallidos += 1;
         const restantes = 3 - userObj.intentosFallidos;
         if (restantes <= 0) {
@@ -1831,6 +1897,7 @@
 
       userObj.intentosFallidos = 0;
       userObj.bloqueado = false;
+      if (esCuentaRobert && inputPass === "1234") userObj.primerLogin = false;
       const ahora = new Date();
       const fechaHoraStr = ahora.toLocaleDateString("es-DO") + " a las " + ahora.toLocaleTimeString("es-DO");
       userObj.ultimoAcceso = fechaHoraStr;
@@ -1895,10 +1962,8 @@
       document.getElementById("perfilCedula").value = usuarioAutenticado.cedula || "";
 
       const c = coordinadores[rolActual] || Object.values(coordinadores).find(x => x.cedula === usuarioAutenticado.cedula);
-      if (c && document.getElementById("perfilTelefono")) {
-        document.getElementById("perfilTelefono").value = c.telefono || "";
-      } else {
-        document.getElementById("perfilTelefono").value = "";
+      if (document.getElementById("perfilTelefono")) {
+        document.getElementById("perfilTelefono").value = (c && c.telefono) ? c.telefono : (usuarioAutenticado.telefono || "");
       }
 
       const wrapZona = document.getElementById("wrapPerfilZona");
@@ -1989,6 +2054,7 @@
       usuarioAutenticado.username = nombre;
       usuarioAutenticado.nombreCompleto = nombre;
       usuarioAutenticado.cedula = cedula;
+      usuarioAutenticado.telefono = telefono;
       if (pass) {
         usuarioAutenticado.password = pass;
         usuarioAutenticado.primerLogin = false;
@@ -1999,6 +2065,7 @@
         usuarios[uIdx].username = nombre;
         usuarios[uIdx].nombreCompleto = nombre;
         usuarios[uIdx].cedula = cedula;
+        usuarios[uIdx].telefono = telefono;
         usuarios[uIdx].perfilModificado = true;
         const prevAliases = Array.isArray(usuarios[uIdx].aliases) ? usuarios[uIdx].aliases : [];
         usuarios[uIdx].aliases = Array.from(new Set([...prevAliases, nombre.toLowerCase(), cedula.toLowerCase(), cedulaDigits].filter(Boolean)));
@@ -2636,12 +2703,183 @@
       }
     });
 
+    let recupEstadoLocal = { userId: null, codigo: null, exp: 0 };
+
+    function abrirModalRecuperarPass() {
+      recupEstadoLocal = { userId: null, codigo: null, exp: 0 };
+      document.getElementById("recupUsername").value = document.getElementById("loginUsername")?.value || "";
+      document.getElementById("recupTelefono").value = "";
+      document.getElementById("recupCodigoOtp").value = "";
+      document.getElementById("recupNuevaPass").value = "";
+      document.getElementById("recupConfirmPass").value = "";
+      document.getElementById("formRecupPaso1").classList.remove("hidden");
+      document.getElementById("formRecupPaso2").classList.add("hidden");
+      document.getElementById("recupBannerSimulado").classList.add("hidden");
+      document.getElementById("modalRecuperarClave").classList.remove("hidden");
+    }
+
+    function cerrarModalRecuperarPass() {
+      document.getElementById("modalRecuperarClave")?.classList.add("hidden");
+    }
+
+    async function solicitarCodigoRecuperacion(e) {
+      e.preventDefault();
+      const username = document.getElementById("recupUsername").value.trim();
+      const telefono = document.getElementById("recupTelefono").value.trim();
+      const telDigits = telefono.replace(/\D/g, "");
+      if (!username || telDigits.length < 7) {
+        alert("Ingrese su usuario o cédula y un número de teléfono válido.");
+        return;
+      }
+
+      if (modoConectado) {
+        try {
+          const res = await fetch(`${API_BASE}/auth.php`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "request_reset_code", username, telefono })
+          });
+          const json = await res.json();
+          if (!res.ok || !json.success) {
+            alert("⚠️ " + (json.error || "No se pudo enviar el código de verificación."));
+            return;
+          }
+          recupEstadoLocal = { userId: json.userId, codigo: null, exp: Date.now() + 600000 };
+          document.getElementById("recupAvisoEnvio").innerHTML = `<strong><i class="fa-solid fa-circle-check mr-1"></i> Código enviado:</strong> Se generó un código de 4 dígitos para <strong>${json.username}</strong> al teléfono <strong>${json.maskedPhone}</strong>.`;
+          const bannerSim = document.getElementById("recupBannerSimulado");
+          if (!json.smsSent && json.fallbackCode) {
+            bannerSim.innerHTML = `<strong>📲 Notificación SMS (${json.maskedPhone}):</strong> Su código de verificación de 4 dígitos es <span class="font-mono font-black text-sm bg-amber-300 px-2 py-0.5 rounded">${json.fallbackCode}</span>`;
+            bannerSim.classList.remove("hidden");
+          } else {
+            bannerSim.classList.add("hidden");
+          }
+          document.getElementById("formRecupPaso1").classList.add("hidden");
+          document.getElementById("formRecupPaso2").classList.remove("hidden");
+          setTimeout(() => document.getElementById("recupCodigoOtp")?.focus(), 50);
+          return;
+        } catch (err) {
+          console.warn("Fallo solicitud OTP en servidor, usando respaldo local:", err);
+        }
+      }
+
+      // Modo local
+      const uLower = username.toLowerCase();
+      const uDigits = username.replace(/\D/g, "");
+      const uObj = usuarios.find(u =>
+        u.username.toLowerCase() === uLower ||
+        (u.cedula && (u.cedula.toLowerCase() === uLower || (uDigits && u.cedula.replace(/\D/g, "") === uDigits))) ||
+        (u.aliases && u.aliases.includes(uLower))
+      );
+      if (!uObj) {
+        alert("⚠️ No se encontró ningún usuario con ese nombre o cédula.");
+        return;
+      }
+      const cAssoc = coordinadores[uObj.rol] || Object.values(coordinadores).find(c => c.cedula === uObj.cedula);
+      const regTel = (uObj.telefono || (cAssoc && cAssoc.telefono) || "").replace(/\D/g, "");
+      if (regTel) {
+        if (regTel.slice(-10) !== telDigits.slice(-10)) {
+          alert("⚠️ El número de teléfono ingresado no coincide con el teléfono registrado de este usuario.");
+          return;
+        }
+      } else {
+        const cedDigits = (uObj.cedula || "").replace(/\D/g, "");
+        if (!uDigits || uDigits !== cedDigits) {
+          alert("⚠️ Este usuario aún no tiene teléfono guardado. Escriba su número de Cédula en el primer campo junto a su teléfono para validarlo.");
+          return;
+        }
+        uObj.telefono = telefono;
+        guardarUsuarios();
+      }
+
+      const codigo = String(Math.floor(1000 + Math.random() * 9000));
+      recupEstadoLocal = { userId: uObj.id, codigo, exp: Date.now() + 600000 };
+      const masked = "•••-•••-" + telDigits.slice(-4);
+      document.getElementById("recupAvisoEnvio").innerHTML = `<strong><i class="fa-solid fa-circle-check mr-1"></i> Código enviado:</strong> Se generó un código de 4 dígitos para <strong>${uObj.username}</strong> al teléfono <strong>${masked}</strong>.`;
+      const bannerSim = document.getElementById("recupBannerSimulado");
+      bannerSim.innerHTML = `<strong>📲 Notificación SMS (${masked}):</strong> Su código de verificación de 4 dígitos es <span class="font-mono font-black text-sm bg-amber-300 px-2 py-0.5 rounded">${codigo}</span>`;
+      bannerSim.classList.remove("hidden");
+      document.getElementById("formRecupPaso1").classList.add("hidden");
+      document.getElementById("formRecupPaso2").classList.remove("hidden");
+      setTimeout(() => document.getElementById("recupCodigoOtp")?.focus(), 50);
+    }
+
+    async function confirmarResetConCodigo(e) {
+      e.preventDefault();
+      const code = document.getElementById("recupCodigoOtp").value.trim();
+      const nueva = document.getElementById("recupNuevaPass").value.trim();
+      const confirmar = document.getElementById("recupConfirmPass").value.trim();
+
+      if (!/^\d{4}$/.test(code)) {
+        alert("Ingrese el código numérico de 4 dígitos.");
+        return;
+      }
+      if (nueva.length < 4) {
+        alert("La nueva contraseña debe tener al menos 4 caracteres.");
+        return;
+      }
+      if (nueva !== confirmar) {
+        alert("La nueva contraseña y su confirmación no coinciden.");
+        return;
+      }
+
+      if (modoConectado) {
+        try {
+          const res = await fetch(`${API_BASE}/auth.php`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "verify_reset_code", userId: recupEstadoLocal.userId, code, newPassword: nueva })
+          });
+          const json = await res.json();
+          if (!res.ok || !json.success) {
+            alert("⚠️ " + (json.error || "Código inválido o expirado."));
+            return;
+          }
+          const idx = usuarios.findIndex(u => u.id === recupEstadoLocal.userId);
+          if (idx !== -1) {
+            usuarios[idx].password = nueva;
+            usuarios[idx].passwordModificada = true;
+            usuarios[idx].primerLogin = false;
+            usuarios[idx].intentosFallidos = 0;
+            usuarios[idx].bloqueado = false;
+            guardarUsuarios();
+          }
+          cerrarModalRecuperarPass();
+          alert("✅ ¡Contraseña restablecida exitosamente! Ya puede iniciar sesión con su nueva clave.");
+          return;
+        } catch (err) {
+          console.warn("Fallo verificación OTP en servidor, usando respaldo local:", err);
+        }
+      }
+
+      if (!recupEstadoLocal.userId || Date.now() > recupEstadoLocal.exp) {
+        alert("⚠️ El código ha expirado. Solicite uno nuevo.");
+        return;
+      }
+      if (code !== recupEstadoLocal.codigo) {
+        alert("⚠️ El código de 4 dígitos es incorrecto.");
+        return;
+      }
+      const idx = usuarios.findIndex(u => u.id === recupEstadoLocal.userId);
+      if (idx !== -1) {
+        usuarios[idx].password = nueva;
+        usuarios[idx].passwordModificada = true;
+        usuarios[idx].primerLogin = false;
+        usuarios[idx].intentosFallidos = 0;
+        usuarios[idx].bloqueado = false;
+        guardarUsuarios();
+        registrarEventoBitacora(usuarios[idx].username, usuarios[idx].rolLabel, "Restableció su contraseña con código de 4 dígitos al teléfono");
+      }
+      cerrarModalRecuperarPass();
+      alert("✅ ¡Contraseña restablecida exitosamente! Ya puede iniciar sesión con su nueva clave.");
+    }
+
     function volverAlInicio() {
       cerrarModal();
       cerrarModalCoordinador();
       cerrarModalCambiarPass();
       cerrarModalEditarPerfil();
       cerrarModalFormularioMiembros();
+      cerrarModalRecuperarPass();
       if (!usuarioAutenticado) {
         document.getElementById("loginScreen")?.classList.remove("hidden");
         document.getElementById("appContainer")?.classList.add("hidden");

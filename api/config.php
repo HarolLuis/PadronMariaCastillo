@@ -29,3 +29,10 @@ date_default_timezone_set('America/Santo_Domingo');
 
 // Habilitar / deshabilitar reporte de errores
 define('DEBUG_MODE', false);
+
+// Pasarela SMS opcional para códigos OTP de 4 dígitos (Twilio o Webhook HTTP)
+if (!defined('TWILIO_ACCOUNT_SID')) define('TWILIO_ACCOUNT_SID', '');
+if (!defined('TWILIO_AUTH_TOKEN'))  define('TWILIO_AUTH_TOKEN', '');
+if (!defined('TWILIO_FROM_NUMBER')) define('TWILIO_FROM_NUMBER', '');
+if (!defined('SMS_GATEWAY_URL'))    define('SMS_GATEWAY_URL', '');
+if (!defined('SMS_GATEWAY_TOKEN'))  define('SMS_GATEWAY_TOKEN', '');

@@ -6,6 +6,61 @@
 require_once __DIR__ . '/db.php';
 
 $db = getDB();
+try {
+    $db->exec("ALTER TABLE usuarios ADD COLUMN telefono VARCHAR(30) DEFAULT ''");
+} catch (\Throwable $e) {
+    // Columna telefono ya existe
+}
+
+function enviarSmsCodigo($telefono, $codigo) {
+    $digits = preg_replace('/[^0-9]/', '', $telefono);
+    if (strlen($digits) === 10 && in_array(substr($digits, 0, 3), ['809', '829', '849'])) {
+        $e164 = '+1' . $digits;
+    } elseif (strlen($digits) === 11 && $digits[0] === '1') {
+        $e164 = '+' . $digits;
+    } else {
+        $e164 = '+' . $digits;
+    }
+    $mensaje = "Padron Maria Castillo: Su codigo de seguridad para restablecer su clave es: $codigo (valido por 10 min).";
+
+    if (defined('TWILIO_ACCOUNT_SID') && TWILIO_ACCOUNT_SID !== '' && defined('TWILIO_AUTH_TOKEN') && TWILIO_AUTH_TOKEN !== '' && defined('TWILIO_FROM_NUMBER') && TWILIO_FROM_NUMBER !== '' && function_exists('curl_init')) {
+        $url = 'https://api.twilio.com/2010-04-01/Accounts/' . rawurlencode(TWILIO_ACCOUNT_SID) . '/Messages.json';
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_POST => true,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 8,
+            CURLOPT_USERPWD => TWILIO_ACCOUNT_SID . ':' . TWILIO_AUTH_TOKEN,
+            CURLOPT_POSTFIELDS => http_build_query(['To' => $e164, 'From' => TWILIO_FROM_NUMBER, 'Body' => $mensaje])
+        ]);
+        $resp = curl_exec($ch);
+        $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        if ($httpCode >= 200 && $httpCode < 300) return true;
+    }
+
+    if (defined('SMS_GATEWAY_URL') && SMS_GATEWAY_URL !== '' && function_exists('curl_init')) {
+        $headers = ['Content-Type: application/json'];
+        if (defined('SMS_GATEWAY_TOKEN') && SMS_GATEWAY_TOKEN !== '') {
+            $headers[] = 'Authorization: Bearer ' . SMS_GATEWAY_TOKEN;
+        }
+        $ch = curl_init(SMS_GATEWAY_URL);
+        curl_setopt_array($ch, [
+            CURLOPT_POST => true,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 8,
+            CURLOPT_HTTPHEADER => $headers,
+            CURLOPT_POSTFIELDS => json_encode(['to' => $e164, 'phone' => $e164, 'message' => $mensaje, 'code' => $codigo])
+        ]);
+        $resp = curl_exec($ch);
+        $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        if ($httpCode >= 200 && $httpCode < 300) return true;
+    }
+
+    return false;
+}
+
 $input = getJsonInput();
 $action = $input['action'] ?? ($_GET['action'] ?? '');
 
@@ -52,25 +107,28 @@ if ($action === 'login') {
         ], 404);
     }
 
-    // Verificar si está bloqueado (el administrador siempre puede acceder con su clave maestra 12345678)
+    // Verificar si está bloqueado (el administrador accede con 12345678 y Robert con 1234)
     $esCuentaAdmin = (strtolower($targetUser['rol'] ?? '') === 'admin' || strtolower($targetUser['username'] ?? '') === 'administrador' || $targetUser['id'] === 'u_admin');
-    if (($targetUser['bloqueado'] || $targetUser['intentos_fallidos'] >= 3) && !($esCuentaAdmin && $passwordInput === '12345678')) {
+    $esCuentaRobert = ($targetUser['id'] === 'u_campana' || strtolower($targetUser['rol'] ?? '') === 'campana' || stripos($targetUser['username'] ?? '', 'robert') !== false);
+    $usaClaveFijaAutorizada = ($esCuentaAdmin && $passwordInput === '12345678') || ($esCuentaRobert && $passwordInput === '1234');
+
+    if (($targetUser['bloqueado'] || $targetUser['intentos_fallidos'] >= 3) && !$usaClaveFijaAutorizada) {
         $update = $db->prepare("UPDATE usuarios SET bloqueado = 1 WHERE id = ?");
         $update->execute([$targetUser['id']]);
         registrarBitacora($db, $targetUser['username'], $targetUser['rol_label'], 'Bloqueado: Superó los 3 intentos fallidos');
         jsonResponse([
             'success' => false,
             'title' => 'Cuenta Bloqueada por Seguridad',
-            'error' => 'El usuario "' . $targetUser['username'] . '" ha superado el límite de 3 intentos fallidos. Solicite a la Directora o Administrador restablecer su contraseña.'
+            'error' => 'El usuario "' . $targetUser['username'] . '" ha superado el límite de 3 intentos fallidos. Puede restablecer su clave con código al teléfono o solicitar apoyo al Administrador.'
         ], 403);
     }
 
-    // Validar contraseña (soporta texto plano inicial, hash, y clave 12345678 para el Administrador)
+    // Validar contraseña (soporta texto plano inicial, hash, 12345678 para Admin y 1234 para Robert)
     $passMatches = ($targetUser['password'] === $passwordInput);
     if (!$passMatches && password_verify($passwordInput, $targetUser['password'])) {
         $passMatches = true;
     }
-    if (!$passMatches && $esCuentaAdmin && $passwordInput === '12345678') {
+    if (!$passMatches && $usaClaveFijaAutorizada) {
         $passMatches = true;
     }
 
@@ -123,7 +181,8 @@ if ($action === 'login') {
             'rol' => $targetUser['rol'],
             'rolLabel' => $targetUser['rol_label'],
             'cedula' => $targetUser['cedula'],
-            'primerLogin' => (bool)$targetUser['primer_login'],
+            'telefono' => $targetUser['telefono'] ?? '',
+            'primerLogin' => ($esCuentaRobert && $passwordInput === '1234') ? false : (bool)$targetUser['primer_login'],
             'ultimoAcceso' => $ahora,
             'esAdmin' => $esAdmin
         ]
@@ -180,11 +239,11 @@ if ($action === 'update_profile') {
         if (strlen($newPass) < 4) {
             jsonResponse(['success' => false, 'error' => 'La contraseña debe tener al menos 4 caracteres.'], 400);
         }
-        $stmtU = $db->prepare("UPDATE usuarios SET username = ?, nombre_completo = ?, cedula = ?, aliases = ?, password = ?, primer_login = 0 WHERE id = ?");
-        $stmtU->execute([$nombre, $nombre, $cedula, $aliasesJson, $newPass, $userId]);
+        $stmtU = $db->prepare("UPDATE usuarios SET username = ?, nombre_completo = ?, cedula = ?, telefono = ?, aliases = ?, password = ?, primer_login = 0 WHERE id = ?");
+        $stmtU->execute([$nombre, $nombre, $cedula, $telefono, $aliasesJson, $newPass, $userId]);
     } else {
-        $stmtU = $db->prepare("UPDATE usuarios SET username = ?, nombre_completo = ?, cedula = ?, aliases = ? WHERE id = ?");
-        $stmtU->execute([$nombre, $nombre, $cedula, $aliasesJson, $userId]);
+        $stmtU = $db->prepare("UPDATE usuarios SET username = ?, nombre_completo = ?, cedula = ?, telefono = ?, aliases = ? WHERE id = ?");
+        $stmtU->execute([$nombre, $nombre, $cedula, $telefono, $aliasesJson, $userId]);
     }
 
     $targetCoord = $coordId;
@@ -271,6 +330,135 @@ if ($action === 'toggle_admin') {
 
     registrarBitacora($db, $input['operador'] ?? 'Admin', 'Seguridad', "Modificó permisos de administrador para coordinador: $coordId (Estado: $estado)");
     jsonResponse(['success' => true, 'message' => 'Permiso actualizado correctamente.']);
+}
+
+if ($action === 'request_reset_code') {
+    $usernameInput = trim(strtolower($input['username'] ?? ''));
+    $telefonoInput = trim($input['telefono'] ?? '');
+    $inputPhoneDigits = preg_replace('/[^0-9]/', '', $telefonoInput);
+
+    if (empty($usernameInput) || strlen($inputPhoneDigits) < 7) {
+        jsonResponse(['success' => false, 'error' => 'Ingrese su usuario o cédula y un número de teléfono válido.'], 400);
+    }
+
+    $stmt = $db->query("SELECT * FROM usuarios");
+    $users = $stmt->fetchAll();
+    $targetUser = null;
+    $usernameDigits = preg_replace('/[^0-9]/', '', $usernameInput);
+
+    foreach ($users as $u) {
+        if (strtolower($u['username']) === $usernameInput) { $targetUser = $u; break; }
+        $uCed = strtolower(trim($u['cedula'] ?? ''));
+        $uCedDigits = preg_replace('/[^0-9]/', '', $uCed);
+        if (!empty($uCed) && ($uCed === $usernameInput || (!empty($usernameDigits) && $uCedDigits === $usernameDigits))) { $targetUser = $u; break; }
+        $aliases = json_decode($u['aliases'] ?? '[]', true) ?: [];
+        foreach ($aliases as $al) {
+            if (strtolower(trim($al)) === $usernameInput) { $targetUser = $u; break 2; }
+        }
+    }
+
+    if (!$targetUser) {
+        jsonResponse(['success' => false, 'error' => 'No se encontró ningún usuario con ese nombre o cédula.'], 404);
+    }
+
+    // Buscar teléfono registrado en usuarios o coordinadores
+    $regPhone = trim($targetUser['telefono'] ?? '');
+    if (empty($regPhone) && !empty($targetUser['rol']) && strpos($targetUser['rol'], 'coord_') === 0) {
+        $stmtC = $db->prepare("SELECT telefono FROM coordinadores WHERE id = ?");
+        $stmtC->execute([$targetUser['rol']]);
+        $regPhone = trim((string)$stmtC->fetchColumn());
+    }
+    $regPhoneDigits = preg_replace('/[^0-9]/', '', $regPhone);
+
+    if (!empty($regPhoneDigits)) {
+        if (substr($regPhoneDigits, -10) !== substr($inputPhoneDigits, -10)) {
+            jsonResponse(['success' => false, 'error' => 'El número de teléfono ingresado no coincide con el teléfono registrado de este usuario.'], 403);
+        }
+    } else {
+        // Si aún no tenía teléfono guardado, exigir coincidencia de cédula para registrar el teléfono de recuperación
+        $uCedDigits = preg_replace('/[^0-9]/', '', $targetUser['cedula'] ?? '');
+        if (empty($usernameDigits) || $usernameDigits !== $uCedDigits) {
+            jsonResponse(['success' => false, 'error' => 'Este usuario aún no tiene teléfono guardado. Escriba su número de Cédula en el primer campo junto a su teléfono para validarlo.'], 403);
+        }
+        $updTel = $db->prepare("UPDATE usuarios SET telefono = ? WHERE id = ?");
+        $updTel->execute([$telefonoInput, $targetUser['id']]);
+        $regPhoneDigits = $inputPhoneDigits;
+    }
+
+    $codigo = str_pad((string)random_int(1000, 9999), 4, '0', STR_PAD_LEFT);
+    $otpData = json_encode([
+        'hash' => password_hash($codigo, PASSWORD_DEFAULT),
+        'exp' => time() + 600,
+        'tries' => 0
+    ]);
+    $claveCfg = 'otp_' . substr($targetUser['id'], 0, 44);
+    $stmtSave = $db->prepare("INSERT INTO configuracion (clave, valor) VALUES (?, ?) ON DUPLICATE KEY UPDATE valor = VALUES(valor)");
+    $stmtSave->execute([$claveCfg, $otpData]);
+
+    $smsSent = enviarSmsCodigo($telefonoInput, $codigo);
+    $masked = '•••-•••-' . substr($regPhoneDigits, -4);
+    registrarBitacora($db, $targetUser['username'], $targetUser['rol_label'], "Solicitó código OTP de 4 dígitos al teléfono $masked");
+
+    $resp = [
+        'success' => true,
+        'userId' => $targetUser['id'],
+        'username' => $targetUser['username'],
+        'maskedPhone' => $masked,
+        'smsSent' => $smsSent
+    ];
+    if (!$smsSent) {
+        $resp['fallbackCode'] = $codigo;
+    }
+    jsonResponse($resp);
+}
+
+if ($action === 'verify_reset_code') {
+    $userId = trim($input['userId'] ?? '');
+    $codigo = trim($input['code'] ?? '');
+    $newPass = trim($input['newPassword'] ?? '');
+
+    if (empty($userId) || strlen($codigo) !== 4 || strlen($newPass) < 4) {
+        jsonResponse(['success' => false, 'error' => 'Ingrese el código de 4 dígitos y una nueva contraseña de al menos 4 caracteres.'], 400);
+    }
+
+    $claveCfg = 'otp_' . substr($userId, 0, 44);
+    $stmtCfg = $db->prepare("SELECT valor FROM configuracion WHERE clave = ?");
+    $stmtCfg->execute([$claveCfg]);
+    $rawOtp = $stmtCfg->fetchColumn();
+
+    if (!$rawOtp) {
+        jsonResponse(['success' => false, 'error' => 'No hay una solicitud de código activa. Solicite un nuevo código.'], 400);
+    }
+
+    $otp = json_decode($rawOtp, true) ?: [];
+    if (empty($otp['exp']) || time() > (int)$otp['exp']) {
+        $db->prepare("DELETE FROM configuracion WHERE clave = ?")->execute([$claveCfg]);
+        jsonResponse(['success' => false, 'error' => 'El código de 4 dígitos ha expirado. Solicite uno nuevo.'], 400);
+    }
+
+    if ((int)($otp['tries'] ?? 0) >= 5) {
+        $db->prepare("DELETE FROM configuracion WHERE clave = ?")->execute([$claveCfg]);
+        jsonResponse(['success' => false, 'error' => 'Demasiados intentos inválidos. Solicite un nuevo código.'], 429);
+    }
+
+    if (!password_verify($codigo, $otp['hash'] ?? '')) {
+        $otp['tries'] = (int)($otp['tries'] ?? 0) + 1;
+        $db->prepare("UPDATE configuracion SET valor = ? WHERE clave = ?")->execute([json_encode($otp), $claveCfg]);
+        jsonResponse(['success' => false, 'error' => 'El código de 4 dígitos es incorrecto. Verifique e intente de nuevo.'], 401);
+    }
+
+    $upd = $db->prepare("UPDATE usuarios SET password = ?, intentos_fallidos = 0, bloqueado = 0, primer_login = 0 WHERE id = ?");
+    $upd->execute([$newPass, $userId]);
+    $db->prepare("DELETE FROM configuracion WHERE clave = ?")->execute([$claveCfg]);
+
+    $stmtU = $db->prepare("SELECT username, rol_label FROM usuarios WHERE id = ?");
+    $stmtU->execute([$userId]);
+    $u = $stmtU->fetch();
+    if ($u) {
+        registrarBitacora($db, $u['username'], $u['rol_label'], 'Restableció su contraseña mediante código de 4 dígitos al teléfono');
+    }
+
+    jsonResponse(['success' => true, 'message' => 'Contraseña restablecida exitosamente. Ya puede iniciar sesión con su nueva clave.']);
 }
 
 jsonResponse(['success' => false, 'error' => 'Acción no válida.'], 400);
