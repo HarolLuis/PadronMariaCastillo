@@ -122,28 +122,21 @@ if ($action === 'login') {
         ], 404);
     }
 
-    // Verificar si está bloqueado (el administrador accede con 12345678 y Robert con 1234)
-    $esCuentaAdmin = (strtolower($targetUser['rol'] ?? '') === 'admin' || strtolower($targetUser['username'] ?? '') === 'administrador' || $targetUser['id'] === 'u_admin');
-    $esCuentaRobert = ($targetUser['id'] === 'u_campana' || strtolower($targetUser['rol'] ?? '') === 'campana' || stripos($targetUser['username'] ?? '', 'robert') !== false);
-    $usaClaveFijaAutorizada = ($esCuentaAdmin && $passwordInput === '12345678') || ($esCuentaRobert && $passwordInput === '1234');
-
-    if (($targetUser['bloqueado'] || $targetUser['intentos_fallidos'] >= 3) && !$usaClaveFijaAutorizada) {
+    // Verificar si está bloqueado
+    if ($targetUser['bloqueado'] || $targetUser['intentos_fallidos'] >= 3) {
         $update = $db->prepare("UPDATE usuarios SET bloqueado = 1 WHERE id = ?");
         $update->execute([$targetUser['id']]);
         registrarBitacora($db, $targetUser['username'], $targetUser['rol_label'], 'Bloqueado: Superó los 3 intentos fallidos');
         jsonResponse([
             'success' => false,
             'title' => 'Cuenta Bloqueada por Seguridad',
-            'error' => 'El usuario "' . $targetUser['username'] . '" ha superado el límite de 3 intentos fallidos. Puede restablecer su clave con código al teléfono o solicitar apoyo al Administrador.'
+            'error' => 'El usuario "' . $targetUser['username'] . '" ha superado el límite de 3 intentos fallidos. Puede restablecer su clave por correo o teléfono, o solicitar apoyo al Administrador.'
         ], 403);
     }
 
-    // Validar contraseña (soporta texto plano inicial, hash, 12345678 para Admin y 1234 para Robert)
+    // Validar contraseña (soporta texto plano inicial 1234 o clave personalizada / hash)
     $passMatches = ($targetUser['password'] === $passwordInput);
     if (!$passMatches && password_verify($passwordInput, $targetUser['password'])) {
-        $passMatches = true;
-    }
-    if (!$passMatches && $usaClaveFijaAutorizada) {
         $passMatches = true;
     }
 
@@ -198,7 +191,7 @@ if ($action === 'login') {
             'cedula' => $targetUser['cedula'],
             'telefono' => $targetUser['telefono'] ?? '',
             'email' => $targetUser['email'] ?? '',
-            'primerLogin' => ($esCuentaRobert && $passwordInput === '1234') ? false : (bool)$targetUser['primer_login'],
+            'primerLogin' => ((bool)$targetUser['primer_login'] || $passwordInput === '1234'),
             'ultimoAcceso' => $ahora,
             'esAdmin' => $esAdmin
         ]
@@ -304,8 +297,13 @@ if ($action === 'change_password') {
         jsonResponse(['success' => false, 'error' => 'La contraseña debe tener al menos 4 caracteres.'], 400);
     }
 
-    $stmt = $db->prepare("UPDATE usuarios SET password = ?, primer_login = 0 WHERE id = ?");
-    $stmt->execute([$newPass, $userId]);
+    if ($newPass === '1234' && empty($input['isAdminReset'])) {
+        jsonResponse(['success' => false, 'error' => 'Por seguridad debe elegir una contraseña personal distinta a la clave inicial (1234).'], 400);
+    }
+
+    $primerLoginVal = !empty($input['isAdminReset']) ? 1 : 0;
+    $stmt = $db->prepare("UPDATE usuarios SET password = ?, primer_login = ?, intentos_fallidos = 0, bloqueado = 0 WHERE id = ?");
+    $stmt->execute([$newPass, $primerLoginVal, $userId]);
 
     // Registrar en bitácora
     $stmtUser = $db->prepare("SELECT username, rol_label FROM usuarios WHERE id = ?");
@@ -323,15 +321,13 @@ if ($action === 'reset_emergency') {
     $stmt = $db->query("SELECT id, cedula FROM usuarios");
     $users = $stmt->fetchAll();
 
-    $upd = $db->prepare("UPDATE usuarios SET password = ?, intentos_fallidos = 0, bloqueado = 0 WHERE id = ?");
+    $upd = $db->prepare("UPDATE usuarios SET password = ?, intentos_fallidos = 0, bloqueado = 0, primer_login = 1 WHERE id = ?");
     foreach ($users as $u) {
-        $digits = preg_replace('/\D/', '', $u['cedula'] ?? '');
-        $last4 = substr($digits, -4) ?: '0000';
-        $upd->execute([$last4, $u['id']]);
+        $upd->execute(['1234', $u['id']]);
     }
 
-    registrarBitacora($db, 'Administración', 'Seguridad', 'Restauración de emergencia ejecutada: cuentas desbloqueadas');
-    jsonResponse(['success' => true, 'message' => 'Se han desbloqueado todos los usuarios y restaurado sus claves a los últimos 4 dígitos de su cédula.']);
+    registrarBitacora($db, 'Administración', 'Seguridad', 'Restauración de emergencia ejecutada: cuentas desbloqueadas con clave inicial 1234');
+    jsonResponse(['success' => true, 'message' => 'Se han desbloqueado todos los usuarios y restaurado su clave inicial a 1234 (deberán personalizarla al entrar).']);
 }
 
 if ($action === 'toggle_admin') {

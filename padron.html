@@ -1270,7 +1270,7 @@
             <span class="font-extrabold block"><i class="fa-solid fa-key text-indigo-600 mr-1"></i> Credencial de Acceso Automática:</span>
             <span>Contraseña provisional asignada (requiere cambio en primer ingreso).</span>
           </div>
-          <span id="previewClaveCoord" class="font-mono font-black text-sm bg-amber-400 text-indigo-950 px-3 py-1 rounded-xl">12345678</span>
+          <span id="previewClaveCoord" class="font-mono font-black text-sm bg-amber-400 text-indigo-950 px-3 py-1 rounded-xl">1234</span>
         </div>
         <div id="wrapPermisoAdminCoord" class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-3">
           <div>
@@ -1300,11 +1300,11 @@
         <h4 class="text-base font-extrabold flex items-center gap-2">
           <i class="fa-solid fa-key text-amber-400"></i> Actualizar Contraseña de Acceso
         </h4>
-        <button onclick="cerrarModalCambiarPass()" class="text-indigo-300 hover:text-white text-2xl font-bold leading-none">&times;</button>
+        <button id="btnCerrarModalPass" onclick="cerrarModalCambiarPass()" class="text-indigo-300 hover:text-white text-2xl font-bold leading-none">&times;</button>
       </div>
       <form onsubmit="guardarNuevaPassword(event)" class="p-6 space-y-4 text-sm">
         <div id="bannerPrimerInicio" class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs leading-relaxed">
-          <strong><i class="fa-solid fa-shield-halved mr-1"></i> Primer inicio de sesión detectado:</strong> Ha ingresado con la contraseña provisional (12345678). Por seguridad, por favor defina su nueva contraseña personal para continuar.
+          <strong><i class="fa-solid fa-shield-halved mr-1"></i> Personalización obligatoria de contraseña:</strong> Ha ingresado con la clave inicial (<strong>1234</strong>). Para continuar usando el sistema, debe definir su propia contraseña personal distinta de 1234.
         </div>
         <div>
           <label class="block font-bold text-slate-700 mb-1">Nueva Contraseña *</label>
@@ -1632,7 +1632,7 @@
         rol: "admin",
         rolLabel: "Administrador",
         cedula: "001-1234567-8",
-        password: "12345678", // Contraseña provisional para primer acceso
+        password: "1234",
         intentosFallidos: 0,
         bloqueado: false,
         primerLogin: true
@@ -1645,7 +1645,7 @@
         rol: "directora",
         rolLabel: "Directora Maria Castillo",
         cedula: "001-4567890-2",
-        password: "12345678", // Contraseña provisional para primer acceso
+        password: "1234",
         intentosFallidos: 0,
         bloqueado: false,
         primerLogin: true
@@ -1661,11 +1661,15 @@
         password: "1234",
         intentosFallidos: 0,
         bloqueado: false,
-        primerLogin: false
+        primerLogin: true
       },
     ];
 
     let usuarios = JSON.parse(localStorage.getItem("padron_usuarios_v2")) || usuariosDefault;
+    if (!localStorage.getItem("padron_mig_1234_v1")) {
+      usuarios = usuarios.map(u => ({ ...u, password: "1234", primerLogin: true, passwordModificada: false, intentosFallidos: 0, bloqueado: false }));
+      localStorage.setItem("padron_mig_1234_v1", "1");
+    }
     // Migrar perfil legado "Alcaldesa" / "u_alcaldesa" -> "u_directora" (Directora Maria Castillo)
     const legacyIdx = usuarios.findIndex(u => u.id === "u_alcaldesa" || u.username === "Alcaldesa" || (u.cedula === "001-4567890-2" && u.id !== "u_directora"));
     if (legacyIdx !== -1) {
@@ -1910,21 +1914,18 @@
         return;
       }
 
-      const esCuentaAdmin = userObj.id === "u_admin" || userObj.rol === "admin" || (userObj.username || "").toLowerCase() === "administrador";
-      const esCuentaRobert = userObj.id === "u_campana" || userObj.rol === "campana" || (userObj.username || "").toLowerCase().includes("robert");
-      const usaClaveFija = (esCuentaAdmin && inputPass === "12345678") || (esCuentaRobert && inputPass === "1234");
-      if ((userObj.bloqueado || userObj.intentosFallidos >= 3) && !usaClaveFija) {
+      if (userObj.bloqueado || userObj.intentosFallidos >= 3) {
         userObj.bloqueado = true;
         guardarUsuarios();
         registrarEventoBitacora(userObj.username, userObj.rolLabel, "Bloqueado: Superó los 3 intentos fallidos");
         mostrarErrorLogin(
           "Cuenta Bloqueada por Seguridad",
-          `El usuario "${userObj.username}" ha superado el límite máximo de 3 intentos fallidos. Puede usar "¿Olvidó su clave? Recuperar por teléfono" o solicitar apoyo al Administrador.`
+          `El usuario "${userObj.username}" ha superado el límite máximo de 3 intentos fallidos. Puede usar "¿Olvidó su contraseña? Restablecer por correo o teléfono" o solicitar apoyo al Administrador.`
         );
         return;
       }
 
-      if (userObj.password !== inputPass && !usaClaveFija) {
+      if (userObj.password !== inputPass) {
         userObj.intentosFallidos += 1;
         const restantes = 3 - userObj.intentosFallidos;
         if (restantes <= 0) {
@@ -1948,7 +1949,6 @@
 
       userObj.intentosFallidos = 0;
       userObj.bloqueado = false;
-      if (esCuentaRobert && inputPass === "1234") userObj.primerLogin = false;
       const ahora = new Date();
       const fechaHoraStr = ahora.toLocaleDateString("es-DO") + " a las " + ahora.toLocaleTimeString("es-DO");
       userObj.ultimoAcceso = fechaHoraStr;
@@ -1965,7 +1965,7 @@
 
       configurarInterfazPorRol();
 
-      if (userObj.primerLogin) {
+      if (userObj.primerLogin || inputPass === "1234") {
         abrirModalCambiarPass(true);
       }
     }
@@ -2156,12 +2156,18 @@
       alert(pass ? "¡Perfil y contraseña actualizados exitosamente!" : "¡Perfil de usuario actualizado exitosamente!");
     }
 
+    let cambioPassObligatorio = false;
+
     function abrirModalCambiarPass(esPrimerInicio) {
+      cambioPassObligatorio = Boolean(esPrimerInicio);
       const banner = document.getElementById("bannerPrimerInicio");
+      const btnCerrar = document.getElementById("btnCerrarModalPass");
       if (esPrimerInicio) {
         banner.classList.remove("hidden");
+        if (btnCerrar) btnCerrar.classList.add("hidden");
       } else {
         banner.classList.add("hidden");
+        if (btnCerrar) btnCerrar.classList.remove("hidden");
       }
       document.getElementById("inputNuevaPass").value = "";
       document.getElementById("inputConfirmarPass").value = "";
@@ -2169,9 +2175,11 @@
     }
 
     function cerrarModalCambiarPass() {
-      if (usuarioAutenticado) {
-        usuarioAutenticado.primerLogin = false;
-        guardarUsuarios();
+      if (cambioPassObligatorio) {
+        cambioPassObligatorio = false;
+        document.getElementById("modalCambiarPass").classList.add("hidden");
+        cerrarSesion();
+        return;
       }
       document.getElementById("modalCambiarPass").classList.add("hidden");
     }
@@ -2188,7 +2196,29 @@
         alert("La contraseña debe tener al menos 4 caracteres.");
         return;
       }
+      if (nueva === "1234") {
+        alert("⚠️ Por seguridad debe elegir una contraseña personal distinta a la clave inicial (1234).");
+        return;
+      }
       if (usuarioAutenticado) {
+        if (modoConectado) {
+          try {
+            const res = await fetch(`${API_BASE}/auth.php`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ action: "change_password", userId: usuarioAutenticado.id, newPassword: nueva })
+            });
+            const json = await res.json();
+            if (!res.ok || !json.success) {
+              alert("⚠️ " + (json.error || "No se pudo actualizar la contraseña en el servidor."));
+              return;
+            }
+          } catch (err) {
+            console.warn("Error enviando actualización de contraseña a MySQL:", err);
+            alert("Error de conexión al guardar la nueva contraseña en el servidor.");
+            return;
+          }
+        }
         const idx = usuarios.findIndex(u => u.id === usuarioAutenticado.id);
         if (idx !== -1) {
           usuarios[idx].password = nueva;
@@ -2196,30 +2226,20 @@
           usuarios[idx].passwordModificada = true;
           usuarioAutenticado = usuarios[idx];
           guardarUsuarios();
-          registrarEventoBitacora(usuarioAutenticado.username, usuarioAutenticado.rolLabel, "Cambió su contraseña personal");
+          registrarEventoBitacora(usuarioAutenticado.username, usuarioAutenticado.rolLabel, "Personalizó su contraseña de acceso");
           renderSeguridadYBitacora();
         }
-        if (modoConectado) {
-          try {
-            await fetch(`${API_BASE}/auth.php`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ action: "change_password", userId: usuarioAutenticado.id, newPassword: nueva })
-            });
-          } catch (err) {
-            console.warn("Error enviando actualización de contraseña a MySQL:", err);
-          }
-        }
       }
+      cambioPassObligatorio = false;
       document.getElementById("modalCambiarPass").classList.add("hidden");
-      alert("¡Su contraseña ha sido actualizada exitosamente! A partir de ahora use su nueva clave para iniciar sesión.");
+      alert("✅ ¡Su contraseña ha sido personalizada exitosamente! A partir de ahora use su nueva clave para iniciar sesión.");
     }
 
     function adminRestablecerPassword(userId) {
       if (!tieneControlTotal()) return;
       const u = usuarios.find(x => x.id === userId);
       if (!u) return;
-      const claveInicial = ["u_admin", "u_directora", "u_campana"].includes(u.id) ? "12345678" : obtenerUltimos4Cedula(u.cedula);
+      const claveInicial = "1234";
       if (confirm(`¿Restablecer la contraseña de "${u.username}" a la provisional (${claveInicial}) y desbloquear su cuenta?`)) {
         u.password = claveInicial;
         u.intentosFallidos = 0;
@@ -2231,7 +2251,7 @@
           fetch(`${API_BASE}/auth.php`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ action: "change_password", userId: u.id, newPassword: claveInicial })
+            body: JSON.stringify({ action: "change_password", userId: u.id, newPassword: claveInicial, isAdminReset: true })
           }).catch(console.error);
         }
         registrarEventoBitacora(usuarioAutenticado.username, usuarioAutenticado.rolLabel, `Restableció clave de ${u.username} a ${claveInicial}`);
@@ -2266,7 +2286,7 @@
       if (document.getElementById("coordFormTelefono")) document.getElementById("coordFormTelefono").value = "";
       if (document.getElementById("coordFormEmail")) document.getElementById("coordFormEmail").value = "";
       document.getElementById("coordFormEsAdmin").checked = false;
-      document.getElementById("previewClaveCoord").innerText = "12345678";
+      document.getElementById("previewClaveCoord").innerText = "1234";
 
       const wrapTipo = document.getElementById("wrapCoordTipo");
       const tipoSelect = document.getElementById("coordFormTipo");
@@ -2321,7 +2341,7 @@
         if (wrapEsAdmin) wrapEsAdmin.classList.add("hidden");
       }
 
-      document.getElementById("previewClaveCoord").innerText = "12345678";
+      document.getElementById("previewClaveCoord").innerText = "1234";
       document.getElementById("modalCoordTitulo").innerHTML = `<i class="fa-solid fa-user-pen text-amber-400"></i> Modificar Coordinador`;
       document.getElementById("modalCoordinador").classList.remove("hidden");
     }
@@ -2331,7 +2351,7 @@
     }
 
     function actualizarPreviewClaveCoord() {
-      document.getElementById("previewClaveCoord").innerText = "12345678";
+      document.getElementById("previewClaveCoord").innerText = "1234";
     }
 
     async function guardarCoordinador(e) {
@@ -2355,7 +2375,7 @@
       const esAdmin = (idExistente && coordinadores[idExistente] && !puedeElegirTipo)
         ? Boolean(coordinadores[idExistente].esAdmin)
         : (puedeElegirTipo && document.getElementById("coordFormEsAdmin") ? document.getElementById("coordFormEsAdmin").checked : false);
-      const claveInicial = "12345678";
+      const claveInicial = "1234";
       const operador = usuarioAutenticado ? usuarioAutenticado.username : "Admin";
       const operadorRol = usuarioAutenticado ? usuarioAutenticado.rolLabel : "Administrador";
 
@@ -2510,7 +2530,7 @@
       const confirmMsg = `¿Desea promover a "${a.nombre}" (Cédula: ${a.cedula}) como COORDINADOR DE EQUIPO (Nivel 3)?\n\n` +
         `• Nivel: Coordinador Operativo / de Grupo\n` +
         `• Sector: ${sectorZona}\n` +
-        `• Contraseña Provisional: 12345678\n` +
+        `• Contraseña Provisional: 1234\n` +
         `• Podrá armar y gestionar su propio equipo de militantes.`;
 
       if (!confirm(confirmMsg)) return;
@@ -2538,7 +2558,7 @@
         rol: nuevoId,
         rolLabel: "Coordinador",
         cedula: a.cedula,
-        password: "12345678",
+        password: "1234",
         intentosFallidos: 0,
         bloqueado: false,
         primerLogin: true,
@@ -2574,7 +2594,7 @@
       actualizarSelectoresCoordinadores();
       actualizarTodoElSistema();
 
-      alert(`¡Militante promovido exitosamente!\n\n"${a.nombre}" ha sido registrado como COORDINADOR DE EQUIPO (Nivel 3).\n\n• Usuario: ${a.nombre}\n• Cédula: ${a.cedula}\n• Contraseña Provisional: 12345678\n\nYa puede iniciar sesión para registrar a los miembros de su equipo.`);
+      alert(`¡Militante promovido exitosamente!\n\n"${a.nombre}" ha sido registrado como COORDINADOR DE EQUIPO (Nivel 3).\n\n• Usuario: ${a.nombre}\n• Cédula: ${a.cedula}\n• Contraseña Provisional: 1234\n\nYa puede iniciar sesión y personalizar su contraseña.`);
     }
 
     async function eliminarCoordinador(coordId) {
@@ -3840,7 +3860,7 @@
       const tbodyUsers = document.getElementById("tablaUsuariosSeguridad");
       if (tbodyUsers) {
         tbodyUsers.innerHTML = usuarios.map(u => {
-          const claveInicial = ["u_admin", "u_directora", "u_campana"].includes(u.id) ? "12345678" : obtenerUltimos4Cedula(u.cedula);
+          const claveInicial = "1234";
           const estadoBadge = u.bloqueado
             ? `<span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-rose-100 text-rose-800">Bloqueado (${u.intentosFallidos}/3)</span>`
             : `<span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800">Activo (${u.intentosFallidos}/3 fallos)</span>`;

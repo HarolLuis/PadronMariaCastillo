@@ -3,32 +3,21 @@
  * Configuración de Base de Datos - Hostinger MySQL
  */
 
-// Si existe configuración local en el servidor, tiene máxima prioridad
+// Si existe configuración local en el servidor, tiene máxima prioridad (no es sobrescrita por Git)
 if (file_exists(__DIR__ . '/config.local.php')) {
     require_once __DIR__ . '/config.local.php';
-    return;
+} elseif (file_exists(dirname(__DIR__) . '/config.local.php')) {
+    require_once dirname(__DIR__) . '/config.local.php';
 }
 
-// Host de la base de datos (En Hostinger casi siempre es 'localhost')
-define('DB_HOST', 'localhost');
-
-// Nombre de la base de datos creada en Hostinger
-define('DB_NAME', 'u122945382_PadronDemo');
-
-// Usuario de la base de datos en Hostinger
-define('DB_USER', 'u122945382_admin');
-
-// Contraseña asignada al usuario en Hostinger
-define('DB_PASS', 'TuClaveSegura2026!');
-
-// Cotejamiento UTF-8 para soporte de tildes, ñ y caracteres especiales
-define('DB_CHARSET', 'utf8mb4');
-
-// Configuración de zona horaria (República Dominicana / América / Santo Domingo)
+// Valores por defecto (solo se usan si no existe config.local.php)
+if (!defined('DB_HOST'))    define('DB_HOST', 'localhost');
+if (!defined('DB_NAME'))    define('DB_NAME', 'u122945382_PadronDemo');
+if (!defined('DB_USER'))    define('DB_USER', 'u122945382_admin');
+if (!defined('DB_PASS'))    define('DB_PASS', 'TuClaveSegura2026!');
+if (!defined('DB_CHARSET')) define('DB_CHARSET', 'utf8mb4');
 date_default_timezone_set('America/Santo_Domingo');
-
-// Habilitar / deshabilitar reporte de errores
-define('DEBUG_MODE', false);
+if (!defined('DEBUG_MODE')) define('DEBUG_MODE', false);
 
 // Pasarela SMS opcional para códigos OTP de 4 dígitos (Twilio o Webhook HTTP)
 if (!defined('TWILIO_ACCOUNT_SID')) define('TWILIO_ACCOUNT_SID', '');

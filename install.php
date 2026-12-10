@@ -25,18 +25,23 @@ if ($step === 'execute') {
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION
             ]);
 
-            // 2. Leer e importar database.sql
-            $sqlFile = __DIR__ . '/database.sql';
-            if (!file_exists($sqlFile)) {
-                throw new Exception("No se encontró el archivo database.sql en el servidor.");
+            // 2. Importar database.sql únicamente si aún no existe la tabla usuarios (no sobrescribe datos existentes)
+            $hasUsersTable = false;
+            try {
+                $chkTbl = $pdo->query("SHOW TABLES LIKE 'usuarios'");
+                $hasUsersTable = (bool)$chkTbl->fetchColumn();
+            } catch (Exception $e) {}
+
+            if (!$hasUsersTable) {
+                $sqlFile = __DIR__ . '/database.sql';
+                if (!file_exists($sqlFile)) {
+                    throw new Exception("No se encontró el archivo database.sql en el servidor.");
+                }
+                $sqlContent = file_get_contents($sqlFile);
+                $pdo->exec($sqlContent);
             }
 
-            $sqlContent = file_get_contents($sqlFile);
-
-            // Ejecutar el script SQL completo
-            $pdo->exec($sqlContent);
-
-            // 3. Escribir api/config.php automáticamente
+            // 3. Escribir SOLO api/config.local.php (protegido contra futuras actualizaciones de Git)
             $configContent = "<?php\n"
                 . "/**\n * Configuración de Base de Datos - Generada Automáticamente por install.php\n */\n\n"
                 . "define('DB_HOST', " . var_export($dbHost, true) . ");\n"
@@ -48,9 +53,10 @@ if ($step === 'execute') {
                 . "define('DEBUG_MODE', false);\n";
 
             file_put_contents(__DIR__ . '/api/config.local.php', $configContent);
-            file_put_contents(__DIR__ . '/api/config.php', $configContent);
 
-            $success = "¡Instalación y configuración completada con éxito! La base de datos ha sido creada y configurada.";
+            $success = $hasUsersTable
+                ? "¡Credenciales MySQL reconectadas con éxito en api/config.local.php! Sus datos existentes se conservaron intactos."
+                : "¡Instalación y configuración completada con éxito! La base de datos ha sido creada y conectada en api/config.local.php.";
         } catch (Exception $e) {
             $error = "Error durante la instalación: " . $e->getMessage();
         }

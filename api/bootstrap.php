@@ -15,6 +15,16 @@ try {
     try { $db->exec("ALTER TABLE `usuarios` ADD COLUMN `telefono` VARCHAR(30) DEFAULT ''"); } catch (Exception $e) {}
     try { $db->exec("ALTER TABLE `usuarios` ADD COLUMN `email` VARCHAR(150) DEFAULT ''"); } catch (Exception $e) {}
 
+    // Migración única: iniciar todos los usuarios existentes con clave provisional 1234 y exigir personalización al entrar
+    try {
+        $stmtMig = $db->prepare("SELECT valor FROM configuracion WHERE clave = 'migracion_clave_inicial_1234_v1'");
+        $stmtMig->execute();
+        if (!$stmtMig->fetchColumn()) {
+            $db->exec("UPDATE usuarios SET password = '1234', primer_login = 1, intentos_fallidos = 0, bloqueado = 0");
+            $db->exec("INSERT INTO configuracion (clave, valor) VALUES ('migracion_clave_inicial_1234_v1', '1')");
+        }
+    } catch (Exception $e) {}
+
     // 1. Coordinadores
     $stmtCoords = $db->query("SELECT id, nombre, zona, cedula, telefono, email, tipo, sectorial_id AS sectorialId, es_admin AS esAdmin, activo FROM coordinadores WHERE activo = 1 ORDER BY nombre ASC");
     $coordsList = $stmtCoords->fetchAll();

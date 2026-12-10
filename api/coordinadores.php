@@ -84,7 +84,7 @@ if ($method === 'POST') {
 
             // 2. Crear usuario correspondiente evitando colisión de username UNIQUE
             $userId = 'u_' . $id;
-            $passDefault = trim($input['passDefault'] ?? '12345678');
+            $passDefault = trim($input['passDefault'] ?? '1234') ?: '1234';
             $usernameFinal = $nombre;
             $chkU = $db->prepare("SELECT COUNT(*) FROM usuarios WHERE username = ?");
             $chkU->execute([$usernameFinal]);
@@ -153,7 +153,7 @@ if ($method === 'POST') {
             $nuevoId = 'coord_' . time() . '_' . mt_rand(100, 999);
             $tipo = 'operativo';
             $rolLabel = 'Coordinador';
-            $passDefault = '12345678';
+            $passDefault = '1234';
 
             // 1. Insertar nuevo coordinador de equipo
             $stmtC = $db->prepare("INSERT INTO coordinadores (id, nombre, zona, cedula, telefono, tipo, sectorial_id, es_admin, activo) VALUES (?, ?, ?, ?, ?, ?, ?, 0, 1)");
