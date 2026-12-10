@@ -2042,9 +2042,43 @@
       document.getElementById("modalEditarPerfil").classList.add("hidden");
     }
 
+    function esServidorProduccion() {
+      const h = (window.location.hostname || "").toLowerCase();
+      return Boolean(h && h !== "localhost" && h !== "127.0.0.1");
+    }
+
+    function mostrarBannerOfflineServidor(mostrar) {
+      let el = document.getElementById("bannerOfflineServidor");
+      if (!mostrar) {
+        if (el) el.remove();
+        return;
+      }
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "bannerOfflineServidor";
+        el.className = "fixed top-0 left-0 right-0 z-[9999] bg-rose-700 text-white px-4 py-2.5 text-center text-xs sm:text-sm font-bold shadow-xl flex flex-wrap items-center justify-center gap-2";
+        el.innerHTML = `
+          <span>⚠️ Sin conexión a la Base de Datos MySQL del servidor (no se puede guardar en línea).</span>
+          <a href="install.php" class="underline bg-white text-rose-800 px-2.5 py-1 rounded-lg font-extrabold text-xs">Conectar MySQL (install.php)</a>
+          <a href="api/test_db.php" target="_blank" class="underline text-amber-200 text-xs">Ver diagnóstico</a>
+        `;
+        document.body.prepend(el);
+      }
+    }
+
+    async function verificarConexionServidorAntesDeGuardar() {
+      if (!esServidorProduccion()) return true;
+      if (modoConectado) return true;
+      const ok = await cargarDatosServidor();
+      if (ok && modoConectado) return true;
+      alert("⚠️ No hay conexión con la base de datos MySQL del servidor.\n\nNo se guardó de manera local para evitar que la información quede solo en este dispositivo.\n\nPara activar el guardado en línea, configure la contraseña real de MySQL en: https://padronmc.com/install.php");
+      return false;
+    }
+
     async function guardarMiPerfil(e) {
       e.preventDefault();
       if (!usuarioAutenticado) return;
+      if (!(await verificarConexionServidorAntesDeGuardar())) return;
 
       const nombre = document.getElementById("perfilNombre").value.trim();
       const cedula = document.getElementById("perfilCedula").value.trim();
@@ -2186,6 +2220,7 @@
 
     async function guardarNuevaPassword(e) {
       e.preventDefault();
+      if (!(await verificarConexionServidorAntesDeGuardar())) return;
       const nueva = document.getElementById("inputNuevaPass").value.trim();
       const confirmar = document.getElementById("inputConfirmarPass").value.trim();
       if (nueva !== confirmar) {
@@ -2356,6 +2391,7 @@
 
     async function guardarCoordinador(e) {
       e.preventDefault();
+      if (!(await verificarConexionServidorAntesDeGuardar())) return;
       const idExistente = document.getElementById("coordFormId").value;
       if (!tieneControlTotal() && !esCoordinadorSectorial() && !esAltaDireccion() && idExistente !== rolActual) return;
 
@@ -3639,6 +3675,7 @@
 
     async function guardarIntegrante(e) {
       e.preventDefault();
+      if (!(await verificarConexionServidorAntesDeGuardar())) return;
       const id = document.getElementById("formId").value;
       const cedula = document.getElementById("formCedula").value.trim();
       const nombre = document.getElementById("formNombre").value.trim();
@@ -4870,6 +4907,7 @@
           localStorage.setItem("padron_reuniones_v1", JSON.stringify(reuniones));
           localStorage.setItem("padron_bitacora_v2", JSON.stringify(bitacoraAccesos));
 
+          mostrarBannerOfflineServidor(false);
           if (badge && text) {
             badge.className = "hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
             text.innerText = "MySQL Hostinger (En Línea)";
@@ -4887,14 +4925,19 @@
           return true;
         }
       } catch (err) {
-        console.warn("Base de datos remota no disponible o no configurada aún, funcionando en modo local:", err.message);
+        console.warn("Base de datos remota no disponible o no configurada aún:", err.message);
+        if (esServidorProduccion()) {
+          mostrarBannerOfflineServidor(true);
+        }
         if (badge && text) {
-          badge.className = "hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40";
-          text.innerText = "Modo Local (Offline)";
+          badge.className = "hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-500/20 text-rose-200 border border-rose-500/40";
+          text.innerText = esServidorProduccion() ? "MySQL Desconectado" : "Modo Local (Offline)";
         }
         if (loginStatus) {
-          loginStatus.className = "text-[10px] font-bold text-amber-300 bg-amber-950/70 px-2 py-0.5 rounded-full border border-amber-500/30";
-          loginStatus.innerHTML = '<i class="fa-solid fa-server text-amber-400 mr-1"></i> Modo Local (Offline)';
+          loginStatus.className = "text-[10px] font-bold text-rose-200 bg-rose-950/80 px-2 py-0.5 rounded-full border border-rose-500/40";
+          loginStatus.innerHTML = esServidorProduccion()
+            ? '<i class="fa-solid fa-triangle-exclamation text-rose-400 mr-1"></i> MySQL Desconectado'
+            : '<i class="fa-solid fa-server text-amber-400 mr-1"></i> Modo Local (Offline)';
         }
       }
       return false;
