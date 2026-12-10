@@ -25,6 +25,29 @@ try {
         }
     } catch (Exception $e) {}
 
+    // Asegurar perfiles ejecutivos principales y cuentas de acceso para todos los coordinadores activos (INSERT IGNORE no sobrescribe existentes)
+    try {
+        $stmtExec = $db->prepare("INSERT IGNORE INTO usuarios (id, username, aliases, nombre_completo, rol, rol_label, cedula, password, intentos_fallidos, bloqueado, primer_login) VALUES (?, ?, ?, ?, ?, ?, ?, '1234', 0, 0, 1)");
+        $stmtExec->execute(['u_admin', 'Administrador', '["admin","administrador"]', 'Administrador General del Sistema', 'admin', 'Administrador', '001-1234567-8']);
+        $stmtExec->execute(['u_directora', 'Directora Maria Castillo', '["directora","directora maria castillo","directora maría castillo","maria castillo","maría castillo","maria"]', 'Directora Maria Castillo', 'directora', 'Directora Maria Castillo', '001-4567890-2']);
+        $stmtExec->execute(['u_campana', 'Robert Ritz M. Roque Rivas', '["robert","robert rivas","robert ritz","roque rivas","coordinador de campaña","campana"]', 'Robert Ritz M. Roque Rivas', 'campana', 'Coordinador de Campaña', '001-7788990-5']);
+
+        $stmtAllC = $db->query("SELECT id, nombre, zona, cedula, telefono, email, tipo, es_admin FROM coordinadores WHERE activo = 1");
+        $allC = $stmtAllC->fetchAll();
+        $stmtChkU = $db->prepare("SELECT COUNT(*) FROM usuarios WHERE rol = ? OR id = ?");
+        $stmtInsC = $db->prepare("INSERT IGNORE INTO usuarios (id, username, aliases, nombre_completo, rol, rol_label, cedula, telefono, email, password, intentos_fallidos, bloqueado, primer_login) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, '1234', 0, 0, 1)");
+        foreach ($allC as $cRow) {
+            $uidC = 'u_' . $cRow['id'];
+            $stmtChkU->execute([$cRow['id'], $uidC]);
+            if ((int)$stmtChkU->fetchColumn() === 0) {
+                $rLbl = (($cRow['tipo'] ?? 'sectorial') === 'sectorial') ? (!empty($cRow['es_admin']) ? 'Coordinador Sectorial (Admin)' : 'Coordinador Sectorial') : 'Coordinador';
+                $cedDig = preg_replace('/[^0-9]/', '', $cRow['cedula'] ?? '');
+                $alJson = json_encode(array_values(array_unique(array_filter([strtolower($cRow['nombre']), strtolower($cRow['zona'] ?? ''), strtolower($cRow['cedula'] ?? ''), $cedDig, strtolower($cRow['email'] ?? ''), $cRow['id']]))), JSON_UNESCAPED_UNICODE);
+                $stmtInsC->execute([$uidC, $cRow['nombre'], $alJson, $cRow['nombre'] . ' (' . $rLbl . ' ' . ($cRow['zona'] ?? '') . ')', $cRow['id'], $rLbl, $cRow['cedula'] ?? '', $cRow['telefono'] ?? '', $cRow['email'] ?? '']);
+            }
+        }
+    } catch (Exception $e) {}
+
     // 1. Coordinadores
     $stmtCoords = $db->query("SELECT id, nombre, zona, cedula, telefono, email, tipo, sectorial_id AS sectorialId, es_admin AS esAdmin, activo FROM coordinadores WHERE activo = 1 ORDER BY nombre ASC");
     $coordsList = $stmtCoords->fetchAll();
