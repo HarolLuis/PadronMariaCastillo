@@ -654,12 +654,57 @@
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <span id="badgeDashboardTotalAfiliados" class="px-3 py-1 rounded-xl text-xs font-black bg-indigo-50 text-indigo-700 border border-indigo-200">0 Afiliados Registrados</span>
+              <button type="button" onclick="imprimirInformeCentroMesa()" class="btn-modern !py-1.5 !px-3 !text-xs bg-slate-800 hover:bg-slate-900 text-white">
+                <i class="fa-solid fa-print"></i> Imprimir Informe
+              </button>
               <button type="button" onclick="cambiarVista('padron')" class="btn-modern !py-1.5 !px-3 !text-xs bg-indigo-600 hover:bg-indigo-700 text-white">
                 <i class="fa-solid fa-arrow-right"></i> Ver Padrón Completo
               </button>
             </div>
           </div>
-          <div class="overflow-x-auto rounded-xl border border-slate-200">
+
+          <!-- BARRA DE FILTROS Y RESUMEN POR CENTRO / MESA -->
+          <div class="surface-sub bg-slate-50 p-3.5 rounded-2xl border border-slate-200 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" id="btnModoDashListado" onclick="cambiarModoInformeDashboard('listado')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-indigo-600 text-white shadow-xs transition">
+                  <i class="fa-solid fa-list mr-1"></i> Listado Detallado
+                </button>
+                <button type="button" id="btnModoDashCentro" onclick="cambiarModoInformeDashboard('centro')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-white text-slate-700 border border-slate-300 hover:bg-indigo-50 transition">
+                  <i class="fa-solid fa-school mr-1 text-indigo-600"></i> Informe por Centro de Votación
+                </button>
+                <button type="button" id="btnModoDashMesa" onclick="cambiarModoInformeDashboard('mesa')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-white text-slate-700 border border-slate-300 hover:bg-indigo-50 transition">
+                  <i class="fa-solid fa-box-archive mr-1 text-emerald-600"></i> Informe por Mesa de Votación
+                </button>
+              </div>
+              <span id="lblResumenFiltroDash" class="text-xs font-bold text-slate-600"></span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
+              <div class="sm:col-span-5">
+                <label class="block text-[11px] font-extrabold uppercase text-slate-600 mb-1"><i class="fa-solid fa-school text-indigo-600 mr-1"></i>Filtrar por Centro de Votación</label>
+                <select id="filtroDashCentro" onchange="onCambioFiltroDashCentro()" class="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="todos">Todos los Centros de Votación</option>
+                </select>
+              </div>
+              <div class="sm:col-span-5">
+                <label class="block text-[11px] font-extrabold uppercase text-slate-600 mb-1"><i class="fa-solid fa-box-archive text-emerald-600 mr-1"></i>Filtrar por Mesa de Votación</label>
+                <select id="filtroDashMesa" onchange="renderDashboardAfiliadosYResumen()" class="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="todos">Todas las Mesas de Votación</option>
+                </select>
+              </div>
+              <div class="sm:col-span-2 sm:pt-4">
+                <button type="button" onclick="limpiarFiltrosInformeDashboard()" class="w-full px-3 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-extrabold transition">
+                  <i class="fa-solid fa-rotate-left mr-1"></i> Limpiar
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- CONTENEDOR DE INFORME / RESUMEN AGRUPADO -->
+          <div id="wrapResumenDashboardCentroMesa" class="hidden space-y-3"></div>
+
+          <div id="wrapTablaDashboardAfiliados" class="overflow-x-auto rounded-xl border border-slate-200">
             <table class="w-full text-left text-xs border-collapse">
               <thead class="bg-slate-100/80 text-slate-700 uppercase font-bold text-[11px] border-b border-slate-200">
                 <tr>
@@ -696,6 +741,12 @@
                   <option value="todos">Todos los Coordinadores</option>
                 </select>
               </div>
+              <select id="filtroCentroPadron" onchange="renderPadron()" class="text-xs sm:text-sm px-2.5 sm:px-3 py-2 sm:py-2.5 bg-white border border-slate-300 rounded-xl font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 max-w-[220px]">
+                <option value="todos">Todos los Centros</option>
+              </select>
+              <select id="filtroMesaPadron" onchange="renderPadron()" class="text-xs sm:text-sm px-2.5 sm:px-3 py-2 sm:py-2.5 bg-white border border-slate-300 rounded-xl font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 max-w-[170px]">
+                <option value="todos">Todas las Mesas</option>
+              </select>
               <button id="btnPadronNuevoCoord" onclick="abrirModalNuevoCoordinador()" class="btn-modern !py-2 sm:!py-2.5 !px-3 sm:!px-4 !text-xs bg-amber-500 hover:bg-amber-600 text-indigo-950 flex-1 sm:flex-initial whitespace-nowrap">
                 <i class="fa-solid fa-user-tie"></i> <span class="hidden sm:inline">Agregar</span> Coordinador
               </button>
@@ -3206,40 +3257,13 @@
       document.getElementById("kpiTotalCoordinadores").innerText = stats.totalCoordinadores;
       document.getElementById("kpiPromedioCoord").innerText = stats.promedio;
 
-      // Renderizar tabla en vivo de afiliados en Dashboard
-      const tbodyDash = document.getElementById("tablaDashboardAfiliados");
+      // Renderizar tabla en vivo + resumen por Centro / Mesa en Dashboard
       const badgeTotalDash = document.getElementById("badgeDashboardTotalAfiliados");
       if (badgeTotalDash) {
         badgeTotalDash.innerText = `${stats.totalGeneral} Afiliados Registrados`;
       }
-      if (tbodyDash) {
-        const esSoloCoord = !tieneControlTotal() && rolActual && rolActual.startsWith("coord_") && !esCoordinadorSectorial();
-        const datosMostrar = esSoloCoord
-          ? datos.filter(d => d.coordId === rolActual)
-          : datos;
-
-        if (datosMostrar.length === 0) {
-          tbodyDash.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-slate-400 font-semibold">No hay afiliados registrados en esta vista.</td></tr>`;
-        } else {
-          tbodyDash.innerHTML = datosMostrar.map((d, i) => {
-            const c = coordinadores[d.coordId] || { nombre: "Sin Asignar", zona: "" };
-            const cenDir = d.centroDireccion || d.centroVotacion || d.recinto || "---";
-            const bgRow = i % 2 === 0 ? "bg-white" : "bg-slate-50/50";
-            return `
-              <tr class="${bgRow} hover:bg-indigo-50/50 transition">
-                <td class="p-3 font-black text-slate-500">${i + 1}.</td>
-                <td class="p-3 font-mono font-bold text-indigo-700">${d.folio || ('AF-' + String(d.id).padStart(3, '0'))}</td>
-                <td class="p-3 font-bold text-slate-900">${d.nombre}</td>
-                <td class="p-3 font-mono text-slate-600">${d.cedula}</td>
-                <td class="p-3 text-slate-600">${d.telefono || '---'}</td>
-                <td class="p-3 text-slate-700 font-medium">${cenDir}</td>
-                <td class="p-3 text-slate-700 font-mono">${d.mesaElectoral || '---'}</td>
-                <td class="p-3 font-semibold text-indigo-900">${c.nombre} <span class="text-[10px] text-slate-500 font-normal">(${c.zona})</span></td>
-              </tr>
-            `;
-          }).join("");
-        }
-      }
+      poblarFiltrosCentroMesa();
+      renderDashboardAfiliadosYResumen();
 
       if (stats.mayor) {
         document.getElementById("kpiMayorNombre").innerText = stats.mayor.nombre;
@@ -3572,15 +3596,322 @@
       grupo.innerHTML = htmlBotones;
     }
 
+    let modoInformeDashboard = "listado"; // 'listado' | 'centro' | 'mesa'
+
+    function obtenerCentroItem(d) {
+      return (d.centroDireccion || d.centroVotacion || d.recinto || "Sin Centro Asignado").trim() || "Sin Centro Asignado";
+    }
+
+    function obtenerMesaItem(d) {
+      return (d.mesaElectoral || "Sin Mesa Asignada").trim() || "Sin Mesa Asignada";
+    }
+
+    function obtenerDatosBaseDashboard() {
+      const esSoloCoord = !tieneControlTotal() && rolActual && rolActual.startsWith("coord_") && !esCoordinadorSectorial();
+      return esSoloCoord ? datos.filter(d => d.coordId === rolActual) : datos;
+    }
+
+    function poblarFiltrosCentroMesa() {
+      const base = obtenerDatosBaseDashboard();
+      const conteoCentros = {};
+      base.forEach(d => {
+        const c = obtenerCentroItem(d);
+        conteoCentros[c] = (conteoCentros[c] || 0) + 1;
+      });
+      const centrosOrd = Object.keys(conteoCentros).sort((a, b) => a.localeCompare(b));
+
+      const selDashC = document.getElementById("filtroDashCentro");
+      if (selDashC) {
+        const prev = selDashC.value || "todos";
+        selDashC.innerHTML = `<option value="todos">Todos los Centros de Votación (${centrosOrd.length})</option>` +
+          centrosOrd.map(c => `<option value="${c.replace(/"/g, '&quot;')}">${c} (${conteoCentros[c]})</option>`).join("");
+        selDashC.value = (prev === "todos" || conteoCentros[prev]) ? prev : "todos";
+      }
+
+      const selPadC = document.getElementById("filtroCentroPadron");
+      if (selPadC) {
+        const prevP = selPadC.value || "todos";
+        selPadC.innerHTML = `<option value="todos">Todos los Centros (${centrosOrd.length})</option>` +
+          centrosOrd.map(c => `<option value="${c.replace(/"/g, '&quot;')}">${c} (${conteoCentros[c]})</option>`).join("");
+        selPadC.value = (prevP === "todos" || conteoCentros[prevP]) ? prevP : "todos";
+      }
+
+      poblarFiltroMesasDashboard();
+      poblarFiltroMesasPadron();
+    }
+
+    function poblarFiltroMesasDashboard() {
+      const base = obtenerDatosBaseDashboard();
+      const fCentro = document.getElementById("filtroDashCentro")?.value || "todos";
+      const filtradosCentro = fCentro === "todos" ? base : base.filter(d => obtenerCentroItem(d) === fCentro);
+      const conteoMesas = {};
+      filtradosCentro.forEach(d => {
+        const m = obtenerMesaItem(d);
+        conteoMesas[m] = (conteoMesas[m] || 0) + 1;
+      });
+      const mesasOrd = Object.keys(conteoMesas).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+      const selDashM = document.getElementById("filtroDashMesa");
+      if (selDashM) {
+        const prev = selDashM.value || "todos";
+        selDashM.innerHTML = `<option value="todos">Todas las Mesas de Votación (${mesasOrd.length})</option>` +
+          mesasOrd.map(m => `<option value="${m.replace(/"/g, '&quot;')}">${m} (${conteoMesas[m]})</option>`).join("");
+        selDashM.value = (prev === "todos" || conteoMesas[prev]) ? prev : "todos";
+      }
+    }
+
+    function poblarFiltroMesasPadron() {
+      const base = obtenerDatosBaseDashboard();
+      const conteoMesas = {};
+      base.forEach(d => {
+        const m = obtenerMesaItem(d);
+        conteoMesas[m] = (conteoMesas[m] || 0) + 1;
+      });
+      const mesasOrd = Object.keys(conteoMesas).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+      const selPadM = document.getElementById("filtroMesaPadron");
+      if (selPadM) {
+        const prev = selPadM.value || "todos";
+        selPadM.innerHTML = `<option value="todos">Todas las Mesas (${mesasOrd.length})</option>` +
+          mesasOrd.map(m => `<option value="${m.replace(/"/g, '&quot;')}">${m} (${conteoMesas[m]})</option>`).join("");
+        selPadM.value = (prev === "todos" || conteoMesas[prev]) ? prev : "todos";
+      }
+    }
+
+    function onCambioFiltroDashCentro() {
+      poblarFiltroMesasDashboard();
+      renderDashboardAfiliadosYResumen();
+    }
+
+    function cambiarModoInformeDashboard(modo) {
+      modoInformeDashboard = modo;
+      const estilos = {
+        activo: "px-3 py-1.5 rounded-xl text-xs font-extrabold bg-indigo-600 text-white shadow-xs transition",
+        inactivo: "px-3 py-1.5 rounded-xl text-xs font-extrabold bg-white text-slate-700 border border-slate-300 hover:bg-indigo-50 transition"
+      };
+      const bL = document.getElementById("btnModoDashListado");
+      const bC = document.getElementById("btnModoDashCentro");
+      const bM = document.getElementById("btnModoDashMesa");
+      if (bL) bL.className = modo === "listado" ? estilos.activo : estilos.inactivo;
+      if (bC) bC.className = modo === "centro" ? estilos.activo : estilos.inactivo;
+      if (bM) bM.className = modo === "mesa" ? estilos.activo : estilos.inactivo;
+      renderDashboardAfiliadosYResumen();
+    }
+
+    function limpiarFiltrosInformeDashboard() {
+      const selC = document.getElementById("filtroDashCentro");
+      const selM = document.getElementById("filtroDashMesa");
+      if (selC) selC.value = "todos";
+      poblarFiltroMesasDashboard();
+      if (selM) selM.value = "todos";
+      renderDashboardAfiliadosYResumen();
+    }
+
+    function filtrarDesdeResumenDashboard(tipo, valor) {
+      if (tipo === "centro") {
+        const selC = document.getElementById("filtroDashCentro");
+        if (selC) selC.value = valor;
+        poblarFiltroMesasDashboard();
+        const selM = document.getElementById("filtroDashMesa");
+        if (selM) selM.value = "todos";
+      } else if (tipo === "mesa") {
+        const selM = document.getElementById("filtroDashMesa");
+        if (selM) selM.value = valor;
+      }
+      cambiarModoInformeDashboard("listado");
+    }
+
+    function renderDashboardAfiliadosYResumen() {
+      const base = obtenerDatosBaseDashboard();
+      const fCentro = document.getElementById("filtroDashCentro")?.value || "todos";
+      const fMesa = document.getElementById("filtroDashMesa")?.value || "todos";
+
+      const filtrados = base.filter(d => {
+        if (fCentro !== "todos" && obtenerCentroItem(d) !== fCentro) return false;
+        if (fMesa !== "todos" && obtenerMesaItem(d) !== fMesa) return false;
+        return true;
+      });
+
+      const lbl = document.getElementById("lblResumenFiltroDash");
+      if (lbl) {
+        const pct = base.length > 0 ? Math.round((filtrados.length / base.length) * 100) : 0;
+        lbl.innerHTML = `<i class="fa-solid fa-chart-pie text-indigo-600 mr-1"></i>Mostrando <strong>${filtrados.length}</strong> de ${base.length} registros (${pct}%)`;
+      }
+
+      const wrapResumen = document.getElementById("wrapResumenDashboardCentroMesa");
+      const wrapTabla = document.getElementById("wrapTablaDashboardAfiliados");
+      const tbodyDash = document.getElementById("tablaDashboardAfiliados");
+
+      if (modoInformeDashboard === "centro" || modoInformeDashboard === "mesa") {
+        if (wrapTabla) wrapTabla.classList.add("hidden");
+        if (wrapResumen) {
+          wrapResumen.classList.remove("hidden");
+          const grupos = {};
+          filtrados.forEach(d => {
+            const cen = obtenerCentroItem(d);
+            const mes = obtenerMesaItem(d);
+            const key = modoInformeDashboard === "centro" ? cen : `${mes}|||${cen}`;
+            if (!grupos[key]) {
+              grupos[key] = {
+                titulo: modoInformeDashboard === "centro" ? cen : mes,
+                subtitulo: modoInformeDashboard === "centro" ? "" : cen,
+                total: 0,
+                mesas: new Set(),
+                coords: new Set()
+              };
+            }
+            grupos[key].total += 1;
+            grupos[key].mesas.add(mes);
+            const cObj = coordinadores[d.coordId];
+            if (cObj && cObj.nombre) grupos[key].coords.add(cObj.nombre);
+          });
+
+          const lista = Object.values(grupos).sort((a, b) => b.total - a.total);
+          if (lista.length === 0) {
+            wrapResumen.innerHTML = `<div class="p-8 text-center text-slate-400 text-xs font-bold rounded-xl border border-slate-200">No hay registros para generar el informe con los filtros actuales.</div>`;
+          } else {
+            const totalFil = filtrados.length || 1;
+            wrapResumen.innerHTML = `
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="p-3.5 rounded-xl bg-indigo-50 border border-indigo-200">
+                  <div class="text-[11px] font-bold uppercase text-indigo-700">Total Registros en Informe</div>
+                  <div class="text-2xl font-black text-indigo-950">${filtrados.length}</div>
+                </div>
+                <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                  <div class="text-[11px] font-bold uppercase text-emerald-700">${modoInformeDashboard === "centro" ? "Centros de Votación" : "Mesas de Votación"}</div>
+                  <div class="text-2xl font-black text-emerald-950">${lista.length}</div>
+                </div>
+                <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200">
+                  <div class="text-[11px] font-bold uppercase text-amber-800">Promedio por ${modoInformeDashboard === "centro" ? "Centro" : "Mesa"}</div>
+                  <div class="text-2xl font-black text-amber-950">${(filtrados.length / lista.length).toFixed(1)}</div>
+                </div>
+              </div>
+              <div class="overflow-x-auto rounded-xl border border-slate-200">
+                <table class="w-full text-left text-xs border-collapse">
+                  <thead class="bg-slate-100 text-slate-700 uppercase font-extrabold text-[11px] border-b border-slate-200">
+                    <tr>
+                      <th class="p-3 w-10">#</th>
+                      <th class="p-3">${modoInformeDashboard === "centro" ? "Centro de Votación / Recinto" : "Mesa de Votación"}</th>
+                      <th class="p-3">${modoInformeDashboard === "centro" ? "Mesas Cubiertas" : "Centro de Votación"}</th>
+                      <th class="p-3 text-right">Afiliados</th>
+                      <th class="p-3 w-44">Participación</th>
+                      <th class="p-3 text-right">Acción</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${lista.map((g, idx) => {
+                      const pct = Math.round((g.total / totalFil) * 100);
+                      const safeVal = g.titulo.replace(/'/g, "\\'").replace(/"/g, "&quot;");
+                      return `
+                        <tr class="${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/50'} hover:bg-indigo-50/50 transition">
+                          <td class="p-3 font-black text-slate-500">${idx + 1}.</td>
+                          <td class="p-3 font-extrabold text-slate-900">${g.titulo}</td>
+                          <td class="p-3 text-slate-600">${modoInformeDashboard === "centro" ? `<span class="px-2 py-0.5 rounded-lg bg-slate-100 font-bold">${g.mesas.size} mesa(s)</span>` : g.subtitulo}</td>
+                          <td class="p-3 text-right font-black text-indigo-700 text-sm">${g.total}</td>
+                          <td class="p-3">
+                            <div class="flex items-center gap-2">
+                              <div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden">
+                                <div class="h-full bg-indigo-600 rounded-full" style="width:${pct}%"></div>
+                              </div>
+                              <span class="font-bold text-slate-700 w-9 text-right">${pct}%</span>
+                            </div>
+                          </td>
+                          <td class="p-3 text-right whitespace-nowrap">
+                            <button type="button" onclick="filtrarDesdeResumenDashboard('${modoInformeDashboard}', '${safeVal}')" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-extrabold text-[11px] border border-indigo-200">
+                              Ver miembros →
+                            </button>
+                          </td>
+                        </tr>
+                      `;
+                    }).join("")}
+                  </tbody>
+                </table>
+              </div>
+            `;
+          }
+        }
+        return;
+      }
+
+      if (wrapResumen) wrapResumen.classList.add("hidden");
+      if (wrapTabla) wrapTabla.classList.remove("hidden");
+      if (tbodyDash) {
+        if (filtrados.length === 0) {
+          tbodyDash.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-slate-400 font-semibold">No hay afiliados registrados con el filtro seleccionado.</td></tr>`;
+        } else {
+          tbodyDash.innerHTML = filtrados.map((d, i) => {
+            const c = coordinadores[d.coordId] || { nombre: "Sin Asignar", zona: "" };
+            const cenDir = obtenerCentroItem(d);
+            const bgRow = i % 2 === 0 ? "bg-white" : "bg-slate-50/50";
+            return `
+              <tr class="${bgRow} hover:bg-indigo-50/50 transition">
+                <td class="p-3 font-black text-slate-500">${i + 1}.</td>
+                <td class="p-3 font-mono font-bold text-indigo-700">${d.folio || ('AF-' + String(d.id).padStart(3, '0'))}</td>
+                <td class="p-3 font-bold text-slate-900">${d.nombre}</td>
+                <td class="p-3 font-mono text-slate-600">${d.cedula}</td>
+                <td class="p-3 text-slate-600">${d.telefono || '---'}</td>
+                <td class="p-3 text-slate-700 font-medium">${cenDir}</td>
+                <td class="p-3 text-slate-700 font-mono">${obtenerMesaItem(d)}</td>
+                <td class="p-3 font-semibold text-indigo-900">${c.nombre} <span class="text-[10px] text-slate-500 font-normal">(${c.zona})</span></td>
+              </tr>
+            `;
+          }).join("");
+        }
+      }
+    }
+
+    function imprimirInformeCentroMesa() {
+      const base = obtenerDatosBaseDashboard();
+      const fCentro = document.getElementById("filtroDashCentro")?.value || "todos";
+      const fMesa = document.getElementById("filtroDashMesa")?.value || "todos";
+      const filtrados = base.filter(d => {
+        if (fCentro !== "todos" && obtenerCentroItem(d) !== fCentro) return false;
+        if (fMesa !== "todos" && obtenerMesaItem(d) !== fMesa) return false;
+        return true;
+      });
+      const tituloModo = modoInformeDashboard === "centro"
+        ? "Informe Resumido por Centro de Votación"
+        : (modoInformeDashboard === "mesa" ? "Informe Resumido por Mesa de Votación" : "Listado Filtrado de Afiliados");
+
+      let tablaHtml = "";
+      if (modoInformeDashboard === "centro" || modoInformeDashboard === "mesa") {
+        const grupos = {};
+        filtrados.forEach(d => {
+          const cen = obtenerCentroItem(d);
+          const mes = obtenerMesaItem(d);
+          const key = modoInformeDashboard === "centro" ? cen : `${mes}|||${cen}`;
+          if (!grupos[key]) grupos[key] = { titulo: modoInformeDashboard === "centro" ? cen : mes, sub: modoInformeDashboard === "centro" ? new Set() : cen, total: 0 };
+          grupos[key].total += 1;
+          if (modoInformeDashboard === "centro") grupos[key].sub.add(mes);
+        });
+        const lista = Object.values(grupos).sort((a, b) => b.total - a.total);
+        tablaHtml = `<table><thead><tr><th>#</th><th>${modoInformeDashboard === "centro" ? "Centro de Votación" : "Mesa de Votación"}</th><th>${modoInformeDashboard === "centro" ? "Mesas" : "Centro"}</th><th style="text-align:right">Total Afiliados</th></tr></thead><tbody>` +
+          lista.map((g, i) => `<tr><td>${i + 1}</td><td><b>${g.titulo}</b></td><td>${modoInformeDashboard === "centro" ? g.sub.size + " mesa(s)" : g.sub}</td><td style="text-align:right"><b>${g.total}</b></td></tr>`).join("") +
+          `</tbody></table>`;
+      } else {
+        tablaHtml = `<table><thead><tr><th>#</th><th>Folio</th><th>Nombre</th><th>Cédula</th><th>Teléfono</th><th>Centro de Votación</th><th>Mesa</th></tr></thead><tbody>` +
+          filtrados.map((d, i) => `<tr><td>${i + 1}</td><td>${d.folio || ''}</td><td><b>${d.nombre}</b></td><td>${d.cedula}</td><td>${d.telefono || ''}</td><td>${obtenerCentroItem(d)}</td><td>${obtenerMesaItem(d)}</td></tr>`).join("") +
+          `</tbody></table>`;
+      }
+
+      const win = window.open("", "_blank", "width=900,height=700");
+      if (!win) { alert("Permita ventanas emergentes para imprimir el informe."); return; }
+      win.document.write(`<html><head><title>${tituloModo}</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#0f172a;}h1{font-size:18px;margin:0 0 4px;}p{font-size:12px;color:#475569;margin:0 0 14px;}table{width:100%;border-collapse:collapse;font-size:12px;}th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left;}th{background:#f1f5f9;text-transform:uppercase;font-size:11px;}</style></head><body><h1>Padrón Electoral María Castillo — ${tituloModo}</h1><p>Filtro Centro: <b>${fCentro === "todos" ? "Todos" : fCentro}</b> · Filtro Mesa: <b>${fMesa === "todos" ? "Todas" : fMesa}</b> · Total: <b>${filtrados.length}</b> registros · Fecha: ${new Date().toLocaleString("es-DO")}</p>${tablaHtml}${'</bo' + 'dy></html>'}`);
+      win.document.close();
+      setTimeout(() => { try { win.focus(); win.print(); } catch {} }, 250);
+    }
+
     function renderPadron() {
       const tbody = document.getElementById("tablaIntegrantes");
       const texto = (document.getElementById("inputBuscar").value || "").toLowerCase();
       const fCoord = document.getElementById("filtroCoordinador").value;
+      const fCentro = document.getElementById("filtroCentroPadron")?.value || "todos";
+      const fMesa = document.getElementById("filtroMesaPadron")?.value || "todos";
       tbody.innerHTML = "";
 
       let filtrados = datos.filter(item => {
         if (!puedeVerTodoElPadron() && item.coordId !== rolActual) return false;
         if (puedeVerTodoElPadron() && fCoord !== "todos" && item.coordId !== fCoord) return false;
+        if (fCentro !== "todos" && obtenerCentroItem(item) !== fCentro) return false;
+        if (fMesa !== "todos" && obtenerMesaItem(item) !== fMesa) return false;
         if (texto) {
           const matchNom = item.nombre.toLowerCase().includes(texto);
           const matchCed = item.cedula.toLowerCase().includes(texto);
