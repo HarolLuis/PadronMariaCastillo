@@ -1257,9 +1257,40 @@
             </select>
           </div>
         </div>
-        <p class="text-[11px] text-indigo-800 bg-indigo-50 px-3 py-2 rounded-xl border border-indigo-200">
-          <i class="fa-solid fa-shield-halved mr-1"></i> Solo se permiten votantes registrados en los <strong>57 recintos y mesas electorales oficiales de Los Alcarrizos</strong>.
-        </p>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-indigo-800 bg-indigo-50 px-3 py-2 rounded-xl border border-indigo-200">
+          <span><i class="fa-solid fa-shield-halved mr-1"></i> Solo se permiten votantes en recintos y mesas electorales oficiales de Los Alcarrizos.</span>
+          <button type="button" id="btnAdminAgregarRecinto" onclick="togglePanelAdminNuevoRecinto()" class="hidden px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-[11px] shadow-xs transition">
+            <i class="fa-solid fa-plus mr-1"></i> Crear Sector / Recinto / Mesa
+          </button>
+        </div>
+
+        <!-- PANEL SOLO ADMINISTRADORES: AGREGAR SECTOR, RECINTO O MESA -->
+        <div id="panelAdminNuevoRecinto" class="hidden p-3.5 rounded-2xl bg-amber-50 border border-amber-300 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-amber-950"><i class="fa-solid fa-school-circle-check text-amber-600 mr-1"></i> Agregar Sector, Recinto o Mesa Oficial (Solo Admin)</span>
+            <button type="button" onclick="togglePanelAdminNuevoRecinto(false)" class="text-xs font-bold text-amber-800 hover:underline">Cerrar</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-0.5">Sector *</label>
+              <input type="text" id="adminNuevoSector" list="listaSectoresAlcarrizos" placeholder="Ej: Nuevo Sector o existente" class="w-full p-2 border border-amber-300 rounded-lg bg-white text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-0.5">Recinto Electoral *</label>
+              <input type="text" id="adminNuevoRecinto" list="listaRecintosAlcarrizos" placeholder="Ej: Escuela Nueva o existente" class="w-full p-2 border border-amber-300 rounded-lg bg-white text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+              <datalist id="listaRecintosAlcarrizos"></datalist>
+            </div>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2 items-stretch sm:items-end">
+            <div class="flex-1">
+              <label class="block text-[11px] font-bold text-slate-700 mb-0.5">Mesa(s) / Colegio(s) * <span class="font-normal text-slate-500">(separadas por coma si son varias)</span></label>
+              <input type="text" id="adminNuevasMesas" placeholder="Ej: 1995 o 1995, 1995A" class="w-full p-2 border border-amber-300 rounded-lg bg-white font-mono text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+            </div>
+            <button type="button" onclick="guardarNuevoRecintoAdmin()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow transition whitespace-nowrap">
+              <i class="fa-solid fa-check mr-1"></i> Guardar en Catálogo
+            </button>
+          </div>
+        </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block font-bold text-slate-700 mb-1">Coordinador Responsable *</label>
@@ -3632,9 +3663,7 @@
     function poblarFiltrosCentroMesa() {
       const base = obtenerDatosBaseDashboard();
       const conteoCentros = {};
-      if (Array.isArray(window.RECINTOS_ALCARRIZOS)) {
-        window.RECINTOS_ALCARRIZOS.forEach(r => { conteoCentros[r.recinto] = 0; });
-      }
+      obtenerCatalogoRecintos().forEach(r => { conteoCentros[r.recinto] = 0; });
       base.forEach(d => {
         const c = obtenerCentroItem(d);
         conteoCentros[c] = (conteoCentros[c] || 0) + 1;
@@ -4022,14 +4051,132 @@
       document.getElementById("modalForm").classList.remove("hidden");
     }
 
+    let recintosCustom = (() => {
+      try {
+        const s = JSON.parse(localStorage.getItem("padron_recintos_custom_v1") || "[]");
+        return Array.isArray(s) ? s : [];
+      } catch { return []; }
+    })();
+
+    function obtenerCatalogoRecintos() {
+      const base = Array.isArray(window.RECINTOS_ALCARRIZOS)
+        ? window.RECINTOS_ALCARRIZOS.map(r => ({ ...r, mesas: [...r.mesas] }))
+        : [];
+      recintosCustom.forEach(cItem => {
+        if (!cItem || !cItem.recinto) return;
+        const found = base.find(b => b.recinto.toLowerCase() === cItem.recinto.trim().toLowerCase());
+        if (found) {
+          found.mesas = Array.from(new Set([...found.mesas, ...(cItem.mesas || [])]));
+        } else {
+          base.push({ ...cItem, mesas: [...(cItem.mesas || [])] });
+        }
+      });
+      return base;
+    }
+
+    function togglePanelAdminNuevoRecinto(forceState) {
+      const panel = document.getElementById("panelAdminNuevoRecinto");
+      if (!panel) return;
+      const open = typeof forceState === "boolean" ? forceState : panel.classList.contains("hidden");
+      panel.classList.toggle("hidden", !open);
+      if (open) {
+        const secActual = document.getElementById("formSector")?.value || "";
+        const cenActual = document.getElementById("formCentroDireccion")?.value || "";
+        if (secActual && secActual !== "todos") document.getElementById("adminNuevoSector").value = secActual;
+        else document.getElementById("adminNuevoSector").value = "";
+        document.getElementById("adminNuevoRecinto").value = cenActual || "";
+        document.getElementById("adminNuevasMesas").value = "";
+        document.getElementById("adminNuevoSector")?.focus();
+      }
+    }
+
+    async function guardarNuevoRecintoAdmin() {
+      if (!tieneControlTotal() || !usuarioAutenticado) {
+        alert("⚠️ Solo los administradores pueden agregar sectores, recintos o mesas.");
+        return;
+      }
+      if (!(await verificarConexionServidorAntesDeGuardar())) return;
+
+      const sector = (document.getElementById("adminNuevoSector")?.value || "").trim();
+      const recinto = (document.getElementById("adminNuevoRecinto")?.value || "").trim();
+      const mesasRaw = (document.getElementById("adminNuevasMesas")?.value || "").trim();
+
+      if (!sector || !recinto || !mesasRaw) {
+        alert("⚠️ Debe completar Sector, Recinto Electoral y al menos una Mesa.");
+        return;
+      }
+
+      const mesasArr = Array.from(new Set(
+        mesasRaw.split(",").map(m => m.trim().replace(/\s+/g, "").replace(/^(mesa|colegio)/i, "").toUpperCase()).filter(Boolean)
+      ));
+      if (mesasArr.length === 0) {
+        alert("⚠️ Ingrese al menos una mesa electoral válida.");
+        return;
+      }
+
+      if (modoConectado) {
+        try {
+          const res = await fetch(`${API_BASE}/recintos.php`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              userId: usuarioAutenticado.id,
+              sector,
+              recinto,
+              mesas: mesasArr,
+              operador: usuarioAutenticado.username,
+              operadorRol: usuarioAutenticado.rolLabel
+            })
+          });
+          const json = await res.json();
+          if (!res.ok || !json.success) {
+            alert("⚠️ " + (json.error || "No se pudo guardar el recinto en el servidor."));
+            return;
+          }
+          if (Array.isArray(json.data)) {
+            recintosCustom = json.data;
+          }
+        } catch (err) {
+          console.error("Error guardando recinto custom:", err);
+          alert("Error de conexión al guardar el recinto en el servidor.");
+          return;
+        }
+      } else {
+        const idx = recintosCustom.findIndex(r => r.recinto.toLowerCase() === recinto.toLowerCase());
+        if (idx >= 0) {
+          recintosCustom[idx].sector = sector;
+          recintosCustom[idx].mesas = Array.from(new Set([...recintosCustom[idx].mesas, ...mesasArr]));
+        } else {
+          recintosCustom.push({ id: "custom_" + Date.now(), recinto, sector, encargado: "", mesas: mesasArr });
+        }
+      }
+
+      localStorage.setItem("padron_recintos_custom_v1", JSON.stringify(recintosCustom));
+      togglePanelAdminNuevoRecinto(false);
+      inicializarSelectoresRecintosAlcarrizos(recinto, mesasArr[0]);
+      poblarFiltrosCentroMesa();
+      alert(`✅ ¡Agregado al catálogo oficial!\n\nSector: ${sector}\nRecinto: ${recinto}\nMesa(s): ${mesasArr.join(", ")}`);
+    }
+
     function inicializarSelectoresRecintosAlcarrizos(recintoPre, mesaPre) {
-      const cat = Array.isArray(window.RECINTOS_ALCARRIZOS) ? window.RECINTOS_ALCARRIZOS : [];
+      const cat = obtenerCatalogoRecintos();
       const sectores = [...new Set(cat.map(r => r.sector))].sort((a, b) => a.localeCompare(b));
 
       const dl = document.getElementById("listaSectoresAlcarrizos");
       if (dl) {
         dl.innerHTML = sectores.map(s => `<option value="${s.replace(/"/g, '&quot;')}">`).join("");
       }
+      const dlRec = document.getElementById("listaRecintosAlcarrizos");
+      if (dlRec) {
+        dlRec.innerHTML = cat.map(r => `<option value="${r.recinto.replace(/"/g, '&quot;')}">`).join("");
+      }
+
+      const btnAdmin = document.getElementById("btnAdminAgregarRecinto");
+      if (btnAdmin) {
+        if (usuarioAutenticado && tieneControlTotal()) btnAdmin.classList.remove("hidden");
+        else btnAdmin.classList.add("hidden");
+      }
+      togglePanelAdminNuevoRecinto(false);
 
       const selSec = document.getElementById("formSector");
       if (selSec) {
@@ -4046,7 +4193,7 @@
     }
 
     function onCambioSectorForm(recintoSel, mesaSel) {
-      const cat = Array.isArray(window.RECINTOS_ALCARRIZOS) ? window.RECINTOS_ALCARRIZOS : [];
+      const cat = obtenerCatalogoRecintos();
       const sec = document.getElementById("formSector")?.value || "todos";
       const lista = sec === "todos" ? cat : cat.filter(r => r.sector === sec);
       const selCen = document.getElementById("formCentroDireccion");
@@ -4061,7 +4208,7 @@
     }
 
     function onCambioRecintoForm(mesaSel) {
-      const cat = Array.isArray(window.RECINTOS_ALCARRIZOS) ? window.RECINTOS_ALCARRIZOS : [];
+      const cat = obtenerCatalogoRecintos();
       const cenVal = document.getElementById("formCentroDireccion")?.value || "";
       const selMesa = document.getElementById("formMesaElectoral");
       if (!selMesa) return;
@@ -4082,11 +4229,11 @@
     }
 
     function validarRecintoMesaLocal(centro, mesa) {
-      const cat = Array.isArray(window.RECINTOS_ALCARRIZOS) ? window.RECINTOS_ALCARRIZOS : [];
+      const cat = obtenerCatalogoRecintos();
       if (cat.length === 0) return true;
       const rec = cat.find(r => r.recinto.toLowerCase() === (centro || "").trim().toLowerCase());
       if (!rec) {
-        return `⚠️ El recinto "${centro}" no pertenece a los 57 recintos electorales oficiales de Los Alcarrizos. Solo se permiten votantes de Los Alcarrizos.`;
+        return `⚠️ El recinto "${centro}" no pertenece a los recintos electorales oficiales de Los Alcarrizos. Solo se permiten votantes de Los Alcarrizos.`;
       }
       const normM = String(mesa || "").replace(/^(mesa|colegio)\s*/i, "").replace(/\s+/g, "").toUpperCase();
       if (!rec.mesas.some(m => m.toUpperCase() === normM)) {
@@ -5330,6 +5477,15 @@
           }
           if (json.data.bitacora) {
             bitacoraAccesos = json.data.bitacora;
+          }
+          if (json.data.config && json.data.config.recintos_custom_json) {
+            try {
+              const parsedRec = JSON.parse(json.data.config.recintos_custom_json);
+              if (Array.isArray(parsedRec)) {
+                recintosCustom = parsedRec;
+                localStorage.setItem("padron_recintos_custom_v1", JSON.stringify(recintosCustom));
+              }
+            } catch {}
           }
 
           localStorage.setItem("padron_coordinadores_v2", JSON.stringify(coordinadores));

@@ -9,11 +9,33 @@ $db = getDB();
 $method = $_SERVER['REQUEST_METHOD'];
 $input = getJsonInput();
 
-function validarRecintoYMesaOficial($centro, $mesa) {
+function validarRecintoYMesaOficial($db, $centro, $mesa) {
     $file = __DIR__ . '/recintos-alcarrizos.json';
-    if (!file_exists($file)) return true;
-    $catalogo = json_decode(file_get_contents($file), true);
-    if (!is_array($catalogo) || empty($catalogo)) return true;
+    $catalogo = file_exists($file) ? (json_decode(file_get_contents($file), true) ?: []) : [];
+
+    // Fusionar recintos/mesas agregados por administradores desde MySQL
+    try {
+        $stmtCfg = $db->prepare("SELECT valor FROM configuracion WHERE clave = 'recintos_custom_json'");
+        $stmtCfg->execute();
+        $rawCustom = $stmtCfg->fetchColumn();
+        $custom = $rawCustom ? (json_decode($rawCustom, true) ?: []) : [];
+        foreach ($custom as $cItem) {
+            $merged = false;
+            foreach ($catalogo as &$baseItem) {
+                if (mb_strtolower(trim($baseItem['recinto']), 'UTF-8') === mb_strtolower(trim($cItem['recinto'] ?? ''), 'UTF-8')) {
+                    $baseItem['mesas'] = array_values(array_unique(array_merge($baseItem['mesas'], $cItem['mesas'] ?? [])));
+                    $merged = true;
+                    break;
+                }
+            }
+            unset($baseItem);
+            if (!$merged && !empty($cItem['recinto'])) {
+                $catalogo[] = $cItem;
+            }
+        }
+    } catch (\Throwable $e) {}
+
+    if (empty($catalogo)) return true;
 
     $centroNorm = mb_strtolower(trim($centro), 'UTF-8');
     $mesaNorm = strtoupper(preg_replace('/\s+/', '', trim($mesa)));
@@ -29,7 +51,7 @@ function validarRecintoYMesaOficial($centro, $mesa) {
             return 'La mesa electoral "' . $mesa . '" no pertenece al recinto "' . $r['recinto'] . '" de Los Alcarrizos.';
         }
     }
-    return 'El recinto electoral "' . $centro . '" no pertenece a los 57 recintos oficiales de Los Alcarrizos. Solo se permiten personas de Los Alcarrizos.';
+    return 'El recinto electoral "' . $centro . '" no pertenece a los recintos oficiales de Los Alcarrizos. Solo se permiten personas de Los Alcarrizos.';
 }
 
 if ($method === 'GET') {
@@ -66,7 +88,7 @@ if ($method === 'POST') {
         }
 
         // Validación oficial de Recinto y Mesa Electoral de Los Alcarrizos
-        $valRecinto = validarRecintoYMesaOficial($centroDireccion, $mesaElectoral);
+        $valRecinto = validarRecintoYMesaOficial($db, $centroDireccion, $mesaElectoral);
         if ($valRecinto !== true) {
             jsonResponse(['success' => false, 'error' => $valRecinto], 400);
         }
@@ -128,7 +150,7 @@ if ($method === 'POST') {
         }
 
         // Validación oficial de Recinto y Mesa Electoral de Los Alcarrizos
-        $valRecinto = validarRecintoYMesaOficial($centroDireccion, $mesaElectoral);
+        $valRecinto = validarRecintoYMesaOficial($db, $centroDireccion, $mesaElectoral);
         if ($valRecinto !== true) {
             jsonResponse(['success' => false, 'error' => $valRecinto], 400);
         }
