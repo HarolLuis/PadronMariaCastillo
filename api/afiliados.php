@@ -9,6 +9,29 @@ $db = getDB();
 $method = $_SERVER['REQUEST_METHOD'];
 $input = getJsonInput();
 
+function validarRecintoYMesaOficial($centro, $mesa) {
+    $file = __DIR__ . '/recintos-alcarrizos.json';
+    if (!file_exists($file)) return true;
+    $catalogo = json_decode(file_get_contents($file), true);
+    if (!is_array($catalogo) || empty($catalogo)) return true;
+
+    $centroNorm = mb_strtolower(trim($centro), 'UTF-8');
+    $mesaNorm = strtoupper(preg_replace('/\s+/', '', trim($mesa)));
+    $mesaNorm = preg_replace('/^(MESA|COLEGIO)\s*/i', '', $mesaNorm);
+
+    foreach ($catalogo as $r) {
+        if (mb_strtolower(trim($r['recinto']), 'UTF-8') === $centroNorm) {
+            foreach ($r['mesas'] as $m) {
+                if (strtoupper(trim($m)) === $mesaNorm) {
+                    return true;
+                }
+            }
+            return 'La mesa electoral "' . $mesa . '" no pertenece al recinto "' . $r['recinto'] . '" de Los Alcarrizos.';
+        }
+    }
+    return 'El recinto electoral "' . $centro . '" no pertenece a los 57 recintos oficiales de Los Alcarrizos. Solo se permiten personas de Los Alcarrizos.';
+}
+
 if ($method === 'GET') {
     $coordId = $_GET['coordId'] ?? '';
     if (!empty($coordId) && $coordId !== 'todos') {
@@ -40,6 +63,12 @@ if ($method === 'POST') {
 
         if (empty($cedula) || empty($nombre) || empty($coordId)) {
             jsonResponse(['success' => false, 'error' => 'Cédula, nombre y coordinador son obligatorios.'], 400);
+        }
+
+        // Validación oficial de Recinto y Mesa Electoral de Los Alcarrizos
+        $valRecinto = validarRecintoYMesaOficial($centroDireccion, $mesaElectoral);
+        if ($valRecinto !== true) {
+            jsonResponse(['success' => false, 'error' => $valRecinto], 400);
         }
 
         // Control de duplicidad por cédula normalizada
@@ -96,6 +125,12 @@ if ($method === 'POST') {
 
         if ($id <= 0 || empty($cedula) || empty($nombre) || empty($coordId)) {
             jsonResponse(['success' => false, 'error' => 'Datos inválidos para actualizar.'], 400);
+        }
+
+        // Validación oficial de Recinto y Mesa Electoral de Los Alcarrizos
+        $valRecinto = validarRecintoYMesaOficial($centroDireccion, $mesaElectoral);
+        if ($valRecinto !== true) {
+            jsonResponse(['success' => false, 'error' => $valRecinto], 400);
         }
 
         // Control de duplicidad al editar (excluyendo el propio ID)

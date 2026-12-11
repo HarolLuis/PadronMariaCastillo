@@ -11,6 +11,8 @@
   <link rel="apple-touch-icon" href="logo-prm.png">
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Catálogo Oficial Los Alcarrizos (57 recintos, sectores y mesas) -->
+  <script src="recintos-alcarrizos.js"></script>
   <!-- Font Awesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <!-- Google Fonts: Plus Jakarta Sans -->
@@ -1235,14 +1237,29 @@
             <input type="text" id="formTelefono" required placeholder="809-555-0101" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-600 focus:outline-none">
           </div>
           <div>
-            <label class="block font-bold text-slate-700 mb-1">Mesa Electoral *</label>
-            <input type="text" id="formMesaElectoral" required placeholder="Ej: Mesa 04 / Colegio 0123" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-600 focus:outline-none">
+            <label class="block font-bold text-slate-700 mb-1">Sector (Los Alcarrizos)</label>
+            <select id="formSector" onchange="onCambioSectorForm()" class="w-full p-3 border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-indigo-600 focus:outline-none font-semibold">
+              <option value="todos">Todos los Sectores (Los Alcarrizos)</option>
+            </select>
           </div>
         </div>
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">Centro de Votación / Dirección *</label>
-          <input type="text" id="formCentroDireccion" required placeholder="Ej: Escuela Primaria Central, Av. Independencia #120" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-600 focus:outline-none">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block font-bold text-slate-700 mb-1">Recinto Electoral Oficial *</label>
+            <select id="formCentroDireccion" required onchange="onCambioRecintoForm()" class="w-full p-3 border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-indigo-600 focus:outline-none font-semibold">
+              <option value="" disabled selected>— Seleccione un Recinto de Los Alcarrizos —</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Mesa / Colegio *</label>
+            <select id="formMesaElectoral" required class="w-full p-3 border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-indigo-600 focus:outline-none font-mono font-bold">
+              <option value="" disabled selected>— Mesa —</option>
+            </select>
+          </div>
         </div>
+        <p class="text-[11px] text-indigo-800 bg-indigo-50 px-3 py-2 rounded-xl border border-indigo-200">
+          <i class="fa-solid fa-shield-halved mr-1"></i> Solo se permiten votantes registrados en los <strong>57 recintos y mesas electorales oficiales de Los Alcarrizos</strong>.
+        </p>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block font-bold text-slate-700 mb-1">Coordinador Responsable *</label>
@@ -1299,7 +1316,8 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block font-bold text-slate-700 mb-1">Zona / Sector Demarcación *</label>
-            <input type="text" id="coordFormZona" required placeholder="Ej: Zona Norte / Ensanche La Fe" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-600 focus:outline-none">
+            <input type="text" id="coordFormZona" list="listaSectoresAlcarrizos" required placeholder="Ej: Pueblo Nuevo / Savica / La Fe" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-600 focus:outline-none">
+            <datalist id="listaSectoresAlcarrizos"></datalist>
           </div>
           <div>
             <label class="block font-bold text-slate-700 mb-1">Cédula de Identidad *</label>
@@ -3614,6 +3632,9 @@
     function poblarFiltrosCentroMesa() {
       const base = obtenerDatosBaseDashboard();
       const conteoCentros = {};
+      if (Array.isArray(window.RECINTOS_ALCARRIZOS)) {
+        window.RECINTOS_ALCARRIZOS.forEach(r => { conteoCentros[r.recinto] = 0; });
+      }
       base.forEach(d => {
         const c = obtenerCentroItem(d);
         conteoCentros[c] = (conteoCentros[c] || 0) + 1;
@@ -3997,7 +4018,81 @@
       } else if (coordPreseleccionado && coordinadores[coordPreseleccionado]) {
         document.getElementById("formCoordinador").value = coordPreseleccionado;
       }
+      inicializarSelectoresRecintosAlcarrizos("", "");
       document.getElementById("modalForm").classList.remove("hidden");
+    }
+
+    function inicializarSelectoresRecintosAlcarrizos(recintoPre, mesaPre) {
+      const cat = Array.isArray(window.RECINTOS_ALCARRIZOS) ? window.RECINTOS_ALCARRIZOS : [];
+      const sectores = [...new Set(cat.map(r => r.sector))].sort((a, b) => a.localeCompare(b));
+
+      const dl = document.getElementById("listaSectoresAlcarrizos");
+      if (dl) {
+        dl.innerHTML = sectores.map(s => `<option value="${s.replace(/"/g, '&quot;')}">`).join("");
+      }
+
+      const selSec = document.getElementById("formSector");
+      if (selSec) {
+        selSec.innerHTML = `<option value="todos">Todos los Sectores (${sectores.length})</option>` +
+          sectores.map(s => `<option value="${s.replace(/"/g, '&quot;')}">${s}</option>`).join("");
+        if (recintoPre) {
+          const found = cat.find(r => r.recinto.toLowerCase() === recintoPre.trim().toLowerCase());
+          selSec.value = found ? found.sector : "todos";
+        } else {
+          selSec.value = "todos";
+        }
+      }
+      onCambioSectorForm(recintoPre || "", mesaPre || "");
+    }
+
+    function onCambioSectorForm(recintoSel, mesaSel) {
+      const cat = Array.isArray(window.RECINTOS_ALCARRIZOS) ? window.RECINTOS_ALCARRIZOS : [];
+      const sec = document.getElementById("formSector")?.value || "todos";
+      const lista = sec === "todos" ? cat : cat.filter(r => r.sector === sec);
+      const selCen = document.getElementById("formCentroDireccion");
+      if (!selCen) return;
+      selCen.innerHTML = `<option value="" disabled ${recintoSel ? "" : "selected"}>— Seleccione un Recinto (${lista.length}) —</option>` +
+        lista.map(r => `<option value="${r.recinto.replace(/"/g, '&quot;')}">${r.recinto} (${r.sector})</option>`).join("");
+      if (recintoSel) {
+        const match = lista.find(r => r.recinto.toLowerCase() === recintoSel.trim().toLowerCase());
+        if (match) selCen.value = match.recinto;
+      }
+      onCambioRecintoForm(mesaSel || "");
+    }
+
+    function onCambioRecintoForm(mesaSel) {
+      const cat = Array.isArray(window.RECINTOS_ALCARRIZOS) ? window.RECINTOS_ALCARRIZOS : [];
+      const cenVal = document.getElementById("formCentroDireccion")?.value || "";
+      const selMesa = document.getElementById("formMesaElectoral");
+      if (!selMesa) return;
+      const rec = cat.find(r => r.recinto === cenVal);
+      if (rec) {
+        const selSec = document.getElementById("formSector");
+        if (selSec && selSec.value === "todos") selSec.value = rec.sector;
+        selMesa.innerHTML = `<option value="" disabled ${mesaSel ? "" : "selected"}>— Mesa (${rec.mesas.length}) —</option>` +
+          rec.mesas.map(m => `<option value="${m}">${m}</option>`).join("");
+        if (mesaSel) {
+          const normM = String(mesaSel).replace(/^(mesa|colegio)\s*/i, "").replace(/\s+/g, "").toUpperCase();
+          const mFound = rec.mesas.find(m => m.toUpperCase() === normM);
+          if (mFound) selMesa.value = mFound;
+        }
+      } else {
+        selMesa.innerHTML = `<option value="" disabled selected>— Seleccione primero un recinto —</option>`;
+      }
+    }
+
+    function validarRecintoMesaLocal(centro, mesa) {
+      const cat = Array.isArray(window.RECINTOS_ALCARRIZOS) ? window.RECINTOS_ALCARRIZOS : [];
+      if (cat.length === 0) return true;
+      const rec = cat.find(r => r.recinto.toLowerCase() === (centro || "").trim().toLowerCase());
+      if (!rec) {
+        return `⚠️ El recinto "${centro}" no pertenece a los 57 recintos electorales oficiales de Los Alcarrizos. Solo se permiten votantes de Los Alcarrizos.`;
+      }
+      const normM = String(mesa || "").replace(/^(mesa|colegio)\s*/i, "").replace(/\s+/g, "").toUpperCase();
+      if (!rec.mesas.some(m => m.toUpperCase() === normM)) {
+        return `⚠️ La mesa "${mesa}" no pertenece al recinto "${rec.recinto}" de Los Alcarrizos.`;
+      }
+      return true;
     }
 
     function cerrarModal() {
@@ -4033,6 +4128,12 @@
       const duplicado = datos.find(d => String(d.id) !== String(id || "") && normCedula(d.cedula) === cedNorm);
       if (duplicado) {
         alert(`⚠️ Registro duplicado: esta persona ya se encuentra inscrita en el padrón.\n\nNombre: ${duplicado.nombre}\nCédula: ${duplicado.cedula}\n\nNo se permite agregar una persona dos veces.`);
+        return;
+      }
+
+      const valRecinto = validarRecintoMesaLocal(centroDireccion, mesaElectoral);
+      if (valRecinto !== true) {
+        alert(valRecinto);
         return;
       }
 
@@ -4132,8 +4233,7 @@
       document.getElementById("formCedula").value = item.cedula;
       document.getElementById("formNombre").value = item.nombre;
       document.getElementById("formTelefono").value = item.telefono;
-      document.getElementById("formCentroDireccion").value = item.centroDireccion || item.centroVotacion || item.recinto || "";
-      document.getElementById("formMesaElectoral").value = item.mesaElectoral || "";
+      inicializarSelectoresRecintosAlcarrizos(item.centroDireccion || item.centroVotacion || item.recinto || "", item.mesaElectoral || "");
       document.getElementById("formCoordinador").value = item.coordId;
       let fechaEditISO = obtenerFechaHoyISO();
       if (item.fecha && item.fecha.includes("/")) {
@@ -5310,6 +5410,7 @@
     window.addEventListener("DOMContentLoaded", async () => {
       aplicarColorFondoGuardado();
       renderCredencialesLogin();
+      inicializarSelectoresRecintosAlcarrizos("", "");
       actualizarSelectoresCoordinadores();
       const linkInput = document.getElementById("inputPublicInviteLink");
       if (linkInput) linkInput.value = obtenerLinkPublicoInscripcion();
